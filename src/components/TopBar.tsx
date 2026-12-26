@@ -93,19 +93,21 @@ export const TopBar: React.FC<TopBarProps> = ({
             style={{ borderColor: "var(--accent-emerald)" }}
           >
             <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              viewBox="0 0 200 200"
               fill="none"
               aria-hidden="true"
               className="text-[var(--accent-emerald)]"
             >
-              <path
-                d="M12 2L14.9 4.9L19 4.9L19.1 9L22 12L19.1 15L19 19.1L14.9 19.1L12 22L9.1 19.1L5 19.1L4.9 15L2 12L4.9 9L5 4.9L9.1 4.9L12 2Z"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-              <path d="M10 8.5V15.5L16 12L10 8.5Z" fill="currentColor" />
+              <rect x="80" y="48" width="8" height="22" rx="4" fill="var(--accent-gold)" />
+              <rect x="92" y="34" width="8" height="36" rx="4" fill="var(--accent-gold)" />
+              <rect x="104" y="34" width="8" height="36" rx="4" fill="var(--accent-gold)" />
+              <rect x="116" y="48" width="8" height="22" rx="4" fill="var(--accent-gold)" />
+              <path d="M52 76 C68 71, 86 75, 96 83 L96 124 C84 117, 66 115, 46 118 Z" fill="currentColor" />
+              <path d="M148 76 C132 71, 114 75, 104 83 L104 124 C116 117, 134 115, 154 118 Z" fill="currentColor" />
+              <path d="M38 79 L32 121 C31 125, 34 128, 38 129 C64 132, 82 134, 92 142 L108 142 C118 134, 136 132, 162 129 C166 128, 169 125, 168 121 L162 79" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M74 138 L56 164 M126 138 L144 164" stroke="currentColor" strokeWidth="11" strokeLinecap="round" />
             </svg>
           </div>
           <span className="text-sm font-bold tracking-tight text-[var(--text-primary)] hidden sm:inline">

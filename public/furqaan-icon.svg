@@ -1,0 +1,25 @@
+<svg width="1024" height="1024" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#161d29" />
+      <stop offset="100%" stop-color="#090c11" />
+    </linearGradient>
+    <linearGradient id="em4" x1="40" y1="50" x2="160" y2="155" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <linearGradient id="gold4" x1="75" y1="35" x2="125" y2="85" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f3d58d" />
+      <stop offset="100%" stop-color="#d4a853" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="192" height="192" rx="44" fill="url(#bg4)" stroke="rgba(16,185,129,0.35)" stroke-width="2.5" />
+  <rect x="80" y="52" width="6" height="19" rx="3" fill="url(#gold4)" />
+  <rect x="91" y="40" width="6" height="31" rx="3" fill="url(#gold4)" />
+  <rect x="103" y="40" width="6" height="31" rx="3" fill="url(#gold4)" />
+  <rect x="114" y="52" width="6" height="19" rx="3" fill="url(#gold4)" />
+  <path d="M52 74 C68 69, 86 73, 96 81 L96 122 C84 115, 66 113, 46 116 Z" fill="url(#em4)" />
+  <path d="M148 74 C132 69, 114 73, 104 81 L104 122 C116 115, 134 113, 154 116 Z" fill="url(#em4)" />
+  <path d="M40 77 L34 119 C33 123, 36 126, 40 127 C64 130, 82 132, 92 140 L108 140 C118 132, 136 130, 160 127 C164 126, 167 123, 166 119 L160 77" stroke="url(#em4)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <path d="M74 136 L58 158 M126 136 L142 158" stroke="url(#em4)" stroke-width="8" stroke-linecap="round" />
+</svg>
