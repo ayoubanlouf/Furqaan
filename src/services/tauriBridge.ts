@@ -201,6 +201,31 @@ export async function setMinimizeToTray(enabled: boolean): Promise<void> {
   }
 }
 
+export async function setDiscordRpcEnabled(enabled: boolean): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("set_discord_rpc_enabled", { enabled });
+  } catch {
+    // ignore
+  }
+}
+
+export async function updateDiscordPresence(params: {
+  surahTitle: string;
+  reciterLine: string;
+  largeImage: string;
+  elapsedSecs: number;
+  durationSecs: number;
+  isPlaying: boolean;
+}): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("update_discord_presence", params);
+  } catch {
+    // ignore
+  }
+}
+
 export async function checkForAppUpdate(): Promise<{
   available: boolean;
   version?: string;

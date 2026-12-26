@@ -15,6 +15,7 @@ import { ACCENT_OPTIONS, SURFACE_OPTIONS, ThemeConfig } from "../data/themes";
 export interface SystemSettings {
   launchOnStartup: boolean;
   minimizeToTray: boolean;
+  discordRpc: boolean;
 }
 
 interface SettingsDialogProps {
@@ -254,6 +255,28 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                   onSystemSettingsChange({
                     ...systemSettings,
                     minimizeToTray: e.target.checked,
+                  })
+                }
+                className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+              />
+            </label>
+
+            <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+              <div>
+                <div className="text-sm font-semibold text-[var(--text-primary)]">
+                  Discord Rich Presence
+                </div>
+                <div className="text-xs text-[var(--text-muted)]">
+                  Show current surah and reciter on your Discord profile
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={systemSettings.discordRpc}
+                onChange={(e) =>
+                  onSystemSettingsChange({
+                    ...systemSettings,
+                    discordRpc: e.target.checked,
                   })
                 }
                 className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"

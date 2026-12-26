@@ -13,6 +13,8 @@ import { Sidebar } from "./components/Sidebar";
 import { ToastContainer, ToastMessage } from "./components/ToastContainer";
 import { TopBar } from "./components/TopBar";
 import { applyTheme, loadSavedTheme, ThemeConfig } from "./data/themes";
+import { getReciterPhotoUrl } from "./data/reciterPhotos";
+import { SURAH_BY_NUMBER } from "./data/surahs";
 import { useAudioPlayer } from "./hooks/useAudioPlayer";
 import { fetchRecitersCatalog } from "./services/mp3quran";
 import {
@@ -29,8 +31,10 @@ import {
   dbToggleFavoriteTrack,
   downloadTracks,
   listenDownloadProgress,
+  setDiscordRpcEnabled,
   setMinimizeToTray,
   syncAutostartSetting,
+  updateDiscordPresence,
 } from "./services/tauriBridge";
 import {
   AppDbState,
@@ -58,12 +62,13 @@ function loadSystemSettings(): SystemSettings {
       return {
         launchOnStartup: p.launchOnStartup ?? true,
         minimizeToTray: p.minimizeToTray ?? true,
+        discordRpc: p.discordRpc ?? true,
       };
     }
   } catch {
     // ignore
   }
-  return { launchOnStartup: true, minimizeToTray: true };
+  return { launchOnStartup: true, minimizeToTray: true, discordRpc: true };
 }
 
 function loadPanelWidths(): { left: number; right: number } {
@@ -154,6 +159,7 @@ export function App() {
     }
     syncAutostartSetting(systemSettings.launchOnStartup);
     setMinimizeToTray(systemSettings.minimizeToTray);
+    setDiscordRpcEnabled(systemSettings.discordRpc);
   }, [systemSettings]);
 
   useEffect(() => {
@@ -347,6 +353,44 @@ export function App() {
   );
 
   const player = useAudioPlayer(downloadsMap, refreshDb);
+
+  // Sync Discord Rich Presence with current playback
+  useEffect(() => {
+    if (!systemSettings.discordRpc) return;
+    const track = player.state.currentTrack;
+    if (!track) {
+      updateDiscordPresence({
+        surahTitle: "",
+        reciterLine: "",
+        largeImage: "furqaan_logo",
+        elapsedSecs: 0,
+        durationSecs: 0,
+        isPlaying: false,
+      });
+      return;
+    }
+    const surah = SURAH_BY_NUMBER.get(track.surahNumber);
+    const localPhoto = getReciterPhotoUrl(track.reciterId);
+    const largeImage = localPhoto
+      ? `https://raw.githubusercontent.com/ayoubanlouf/Furqaan/main/public${localPhoto}`
+      : "furqaan_logo";
+
+    updateDiscordPresence({
+      surahTitle: surah
+        ? `Surah ${surah.transliteration} (${surah.number})`
+        : `Surah ${track.surahNumber}`,
+      reciterLine: `${track.reciterName} · ${track.moshafName}`,
+      largeImage,
+      elapsedSecs: player.state.currentTime,
+      durationSecs: player.state.duration,
+      isPlaying: player.state.isPlaying,
+    });
+  }, [
+    player.state.currentTrack,
+    player.state.isPlaying,
+    player.state.duration,
+    systemSettings.discordRpc,
+  ]);
 
   const activeDownloadsCount = useMemo(() => {
     let count = 0;

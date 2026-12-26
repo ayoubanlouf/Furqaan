@@ -1,7 +1,9 @@
 mod db;
+mod discord;
 mod downloads;
 
 use db::{init_db, DbState};
+use discord::DiscordRpcState;
 use downloads::DownloadManagerState;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -42,6 +44,7 @@ pub fn run() {
             });
             app.manage(DownloadManagerState::new());
             app.manage(TrayBehaviorState(AtomicBool::new(true)));
+            app.manage(DiscordRpcState::new());
 
             // Build Windows System Tray
             let show_item = MenuItem::with_id(app, "show", "Show Furqaan", true, None::<&str>)?;
@@ -100,6 +103,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             set_minimize_to_tray,
+            discord::set_discord_rpc_enabled,
+            discord::update_discord_presence,
             db::db_get_state,
             db::db_create_playlist,
             db::db_delete_playlist,
