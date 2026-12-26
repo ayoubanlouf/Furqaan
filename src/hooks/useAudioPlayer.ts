@@ -239,7 +239,7 @@ export function useAudioPlayer(
     };
   }, [currentTrack, playNext]);
 
-  // Global Spacebar play/pause shortcut (when not typing in an input)
+  // Global keyboard shortcuts (Spacebar play/pause, Left/Right seek ±10s, M mute)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -251,14 +251,26 @@ export function useAudioPlayer(
       ) {
         return;
       }
-      if (e.code === "Space" && currentTrack) {
+      if (!currentTrack) return;
+      if (e.code === "Space") {
         e.preventDefault();
         togglePlayPause();
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        const audio = audioRef.current;
+        if (audio) seekTo(Math.min(audio.duration || 0, audio.currentTime + 10));
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        const audio = audioRef.current;
+        if (audio) seekTo(Math.max(0, audio.currentTime - 10));
+      } else if (e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        toggleMute();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [currentTrack, togglePlayPause]);
+  }, [currentTrack, seekTo, toggleMute, togglePlayPause]);
 
   return {
     state: {

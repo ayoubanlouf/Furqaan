@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { AppearanceDialog } from "./components/AppearanceDialog";
 import { CreatePlaylistDialog } from "./components/CreatePlaylistDialog";
 import { NowPlayingPanel } from "./components/NowPlayingPanel";
 import { PlayerBar } from "./components/PlayerBar";
 import { Sidebar } from "./components/Sidebar";
 import { ToastContainer, ToastMessage } from "./components/ToastContainer";
 import { TopBar } from "./components/TopBar";
+import { applyTheme, loadSavedTheme, ThemeConfig } from "./data/themes";
 import { useAudioPlayer } from "./hooks/useAudioPlayer";
 import { fetchRecitersCatalog } from "./services/mp3quran";
 import {
@@ -54,6 +57,8 @@ export function App() {
   const [offlineMode, setOfflineMode] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeConfig>(() => loadSavedTheme());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [downloadProgressMap, setDownloadProgressMap] = useState<
     Map<string, DownloadProgressEvent>
@@ -69,6 +74,10 @@ export function App() {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 2600);
   }, []);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (scrollContainerRef.current) {
@@ -284,6 +293,7 @@ export function App() {
           });
         }}
         onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
+        onOpenAppearance={() => setAppearanceOpen(true)}
       />
 
       {/* 3-Column Bento Workspace */}
@@ -301,6 +311,18 @@ export function App() {
         {/* Center Main Bento Panel */}
         <main className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden">
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
+            <motion.div
+              key={`${activeView.kind}-${
+                activeView.kind === "reciter"
+                  ? activeView.reciterId
+                  : activeView.kind === "playlist"
+                  ? activeView.playlistId
+                  : ""
+              }`}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.14 }}
+            >
             {activeView.kind === "home" && (
               <HomeView
                 reciters={reciters}
@@ -314,6 +336,7 @@ export function App() {
                 onOpenReciter={(reciterId, moshafId) =>
                   navigate({ kind: "reciter", reciterId, moshafId })
                 }
+                onToggleFavoriteReciter={handleToggleFavoriteReciter}
                 onPlayTrack={player.playQueue}
                 onGoSearch={() => navigate({ kind: "search" })}
               />
@@ -323,9 +346,11 @@ export function App() {
               <SearchView
                 reciters={reciters}
                 query={globalQuery}
+                favoriteReciterIds={dbState.favoriteReciterIds}
                 onOpenReciter={(reciterId) =>
                   navigate({ kind: "reciter", reciterId })
                 }
+                onToggleFavoriteReciter={handleToggleFavoriteReciter}
                 onPlayTrack={(q, idx) => player.playQueue(q, idx)}
               />
             )}
@@ -412,6 +437,7 @@ export function App() {
                 onDeleteMoshafDownloads={handleDeleteMoshafDownloads}
               />
             )}
+            </motion.div>
           </div>
         </main>
 
@@ -482,6 +508,13 @@ export function App() {
         open={createPlaylistOpen}
         onClose={() => setCreatePlaylistOpen(false)}
         onCreate={handleCreatePlaylist}
+      />
+
+      <AppearanceDialog
+        open={appearanceOpen}
+        theme={theme}
+        onChange={setTheme}
+        onClose={() => setAppearanceOpen(false)}
       />
 
       <ToastContainer toasts={toasts} />

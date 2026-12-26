@@ -1,4 +1,7 @@
 import React, { useState } from "react";
+import { ListMusic } from "lucide-react";
+import { getReciterPhotoUrl } from "../data/reciterPhotos";
+import { TrackRef } from "../types";
 
 interface CoverPalette {
   bg: string;
@@ -99,23 +102,24 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const palette = getReciterPalette(reciterId);
-  const showImage = Boolean(imageUrl && !imgFailed);
+  const resolvedUrl = imageUrl ?? getReciterPhotoUrl(reciterName);
+  const showImage = Boolean(resolvedUrl && !imgFailed);
 
   return (
     <div
-      className={`relative overflow-hidden shrink-0 border border-[rgba(255,255,255,0.08)] flex items-center justify-center select-none ${SIZE_CLASSES[size]} ${ROUNDED_CLASSES[rounded]} ${className}`}
+      className={`relative overflow-hidden shrink-0 border border-[var(--border-subtle)] flex items-center justify-center select-none ${SIZE_CLASSES[size]} ${ROUNDED_CLASSES[rounded]} ${className}`}
       style={{ background: palette.bg }}
     >
       {showImage ? (
         <img
-          src={imageUrl}
+          src={resolvedUrl}
           alt={reciterName}
+          loading="lazy"
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover object-top"
         />
       ) : (
         <>
-          {/* Ambient radial glow */}
           <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
@@ -124,12 +128,11 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
             }}
           />
 
-          {/* Subtle geometric star watermark on larger covers */}
           {(size === "md" || size === "lg" || size === "xl") && (
             <svg
               aria-hidden="true"
               viewBox="0 0 100 100"
-              className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none"
+              className="absolute inset-0 w-full h-full opacity-[0.08] pointer-events-none"
               style={{ color: palette.accent }}
             >
               <polygon
@@ -149,7 +152,6 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
             </svg>
           )}
 
-          {/* Calligraphic / Monogram Center */}
           <div className="relative z-10 flex flex-col items-center justify-center px-2 text-center">
             {reciterNameAr && (size === "md" || size === "lg" || size === "xl") ? (
               <span
@@ -170,12 +172,66 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
         </>
       )}
 
-      {/* Optional Surah number pill */}
       {surahNumber !== undefined && (size === "lg" || size === "xl") && (
-        <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[11px] font-semibold text-white tabular-nums">
+        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white tabular-nums">
           Surah {String(surahNumber).padStart(3, "0")}
         </span>
       )}
+    </div>
+  );
+};
+
+export const PlaylistMosaicCover: React.FC<{
+  tracks: TrackRef[];
+  sizeClass?: string;
+}> = ({ tracks, sizeClass = "w-11 h-11 rounded-xl" }) => {
+  const uniqueReciters: TrackRef[] = [];
+  const seen = new Set<number>();
+  for (const t of tracks) {
+    if (!seen.has(t.reciterId)) {
+      seen.add(t.reciterId);
+      uniqueReciters.push(t);
+    }
+    if (uniqueReciters.length === 4) break;
+  }
+
+  if (uniqueReciters.length === 0) {
+    return (
+      <div
+        className={`${sizeClass} bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0`}
+      >
+        <ListMusic className="w-5 h-5 text-[var(--accent-gold)]" />
+      </div>
+    );
+  }
+
+  if (uniqueReciters.length < 4) {
+    const first = uniqueReciters[0];
+    return (
+      <ReciterCover
+        reciterId={first.reciterId}
+        reciterName={first.reciterName}
+        size="sm"
+        rounded="xl"
+        className={sizeClass}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${sizeClass} overflow-hidden border border-[var(--border-subtle)] grid grid-cols-2 grid-rows-2 shrink-0`}
+    >
+      {uniqueReciters.map((t) => (
+        <ReciterCover
+          key={t.reciterId}
+          reciterId={t.reciterId}
+          reciterName={t.reciterName}
+          size="xs"
+          rounded="lg"
+          className="w-full h-full rounded-none border-0"
+        />
+      ))}
     </div>
   );
 };

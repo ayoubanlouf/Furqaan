@@ -6,6 +6,7 @@ import {
   Download,
   Home,
   Minus,
+  Palette,
   PanelRight,
   Search,
   Square,
@@ -29,6 +30,7 @@ interface TopBarProps {
   onGlobalQueryChange: (q: string) => void;
   onToggleOfflineMode: () => void;
   onToggleRightPanel: () => void;
+  onOpenAppearance: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -45,6 +47,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onGlobalQueryChange,
   onToggleOfflineMode,
   onToggleRightPanel,
+  onOpenAppearance,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inTauri = isTauriRuntime();
@@ -216,6 +219,16 @@ export const TopBar: React.FC<TopBarProps> = ({
               {activeDownloadsCount}
             </span>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAppearance}
+          title="Appearance & Themes"
+          aria-label="Appearance & Themes"
+          className="w-8 h-8 rounded-full border bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <Palette className="w-4 h-4" />
         </button>
 
         <button

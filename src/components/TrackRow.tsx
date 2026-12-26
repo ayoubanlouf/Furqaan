@@ -86,13 +86,21 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         className="w-7 h-7 flex items-center justify-center shrink-0 rounded-lg cursor-pointer"
       >
         <span
-          className={`text-xs tabular-nums group-hover:hidden ${
+          className={`text-xs tabular-nums group-hover:hidden flex items-center justify-center ${
             isCurrent
               ? "text-[var(--accent-emerald)] font-bold"
               : "text-[var(--text-muted)]"
           }`}
         >
-          {isCurrent && isPlaying ? "▶" : index ?? surah.number}
+          {isCurrent && isPlaying ? (
+            <span className="inline-flex items-end gap-[2px] h-3.5" aria-label="Playing">
+              <span className="eq-bar w-[2.5px] h-full bg-[var(--accent-emerald)] rounded-full" />
+              <span className="eq-bar w-[2.5px] h-full bg-[var(--accent-emerald)] rounded-full" />
+              <span className="eq-bar w-[2.5px] h-full bg-[var(--accent-emerald)] rounded-full" />
+            </span>
+          ) : (
+            index ?? surah.number
+          )}
         </span>
         <span className="hidden group-hover:flex items-center justify-center text-[var(--text-primary)]">
           {isCurrent && isPlaying ? (

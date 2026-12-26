@@ -75,6 +75,15 @@ export interface DownloadProgressEvent {
 }
 
 export type RepeatMode = "off" | "all" | "one";
+export type SurfaceTheme = "obscure" | "dark" | "light";
+export type AccentTheme =
+  | "emerald"
+  | "gold"
+  | "crimson"
+  | "sapphire"
+  | "violet"
+  | "teal";
+
 export type ViewPage =
   | { kind: "home" }
   | { kind: "search" }

@@ -1,27 +1,124 @@
 @import "tailwindcss";
 
-:root {
-  --bg-canvas: #030407;
-  --bg-surface: #0b0e14;
-  --bg-elevated: #121721;
-  --bg-hover: #19202e;
-  --bg-glass: rgba(11, 14, 20, 0.78);
+:root,
+:root[data-surface="obscure"] {
+  --bg-canvas: #000000;
+  --bg-surface: #080a0e;
+  --bg-elevated: #10141c;
+  --bg-hover: #171d29;
+  --bg-glass: rgba(8, 10, 14, 0.84);
+  --bg-pill: rgba(255, 255, 255, 0.07);
+  --bg-pill-hover: rgba(255, 255, 255, 0.13);
   --border-subtle: rgba(255, 255, 255, 0.065);
-  --border-strong: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-  --text-primary: #f4f6f9;
-  --text-secondary: #9da7b6;
-  --text-muted: #687385;
+  --text-primary: #f5f7fa;
+  --text-secondary: #9ba5b4;
+  --text-muted: #667182;
 
-  --accent-emerald: #10b981;
-  --accent-emerald-hover: #34d399;
-  --accent-emerald-soft: rgba(16, 185, 129, 0.15);
   --accent-gold: #d4a853;
   --accent-gold-soft: rgba(212, 168, 83, 0.14);
 
   color-scheme: dark;
+  scrollbar-color: #262e3d transparent;
+}
+
+:root[data-surface="dark"] {
+  --bg-canvas: #0c0f16;
+  --bg-surface: #131822;
+  --bg-elevated: #1a2130;
+  --bg-hover: #222b3d;
+  --bg-glass: rgba(19, 24, 34, 0.84);
+  --bg-pill: rgba(255, 255, 255, 0.08);
+  --bg-pill-hover: rgba(255, 255, 255, 0.14);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --text-primary: #f3f5f8;
+  --text-secondary: #a6b0bf;
+  --text-muted: #727d90;
+
+  --accent-gold: #d4a853;
+  --accent-gold-soft: rgba(212, 168, 83, 0.15);
+
+  color-scheme: dark;
+  scrollbar-color: #303a4d transparent;
+}
+
+:root[data-surface="light"] {
+  --bg-canvas: #edf0f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f6f8fb;
+  --bg-hover: #eaeff5;
+  --bg-glass: rgba(255, 255, 255, 0.86);
+  --bg-pill: rgba(15, 23, 42, 0.06);
+  --bg-pill-hover: rgba(15, 23, 42, 0.11);
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-gold: #b78529;
+  --accent-gold-soft: rgba(183, 133, 41, 0.14);
+
+  color-scheme: light;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+/* Accent Color Axis */
+:root,
+:root[data-accent="emerald"] {
+  --accent-emerald: #10b981;
+  --accent-emerald-hover: #34d399;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.15);
+  --accent-emerald-glow: rgba(16, 185, 129, 0.16);
+  --accent-contrast: #04110b;
+}
+
+:root[data-accent="gold"] {
+  --accent-emerald: #d4a853;
+  --accent-emerald-hover: #e5be70;
+  --accent-emerald-soft: rgba(212, 168, 83, 0.16);
+  --accent-emerald-glow: rgba(212, 168, 83, 0.16);
+  --accent-contrast: #171004;
+}
+
+:root[data-accent="crimson"] {
+  --accent-emerald: #ef4444;
+  --accent-emerald-hover: #f87171;
+  --accent-emerald-soft: rgba(239, 68, 68, 0.15);
+  --accent-emerald-glow: rgba(239, 68, 68, 0.16);
+  --accent-contrast: #ffffff;
+}
+
+:root[data-accent="sapphire"] {
+  --accent-emerald: #3b82f6;
+  --accent-emerald-hover: #60a5fa;
+  --accent-emerald-soft: rgba(59, 130, 246, 0.16);
+  --accent-emerald-glow: rgba(59, 130, 246, 0.16);
+  --accent-contrast: #ffffff;
+}
+
+:root[data-accent="violet"] {
+  --accent-emerald: #8b5cf6;
+  --accent-emerald-hover: #a78bfa;
+  --accent-emerald-soft: rgba(139, 92, 246, 0.16);
+  --accent-emerald-glow: rgba(139, 92, 246, 0.16);
+  --accent-contrast: #ffffff;
+}
+
+:root[data-accent="teal"] {
+  --accent-emerald: #14b8a6;
+  --accent-emerald-hover: #2dd4bf;
+  --accent-emerald-soft: rgba(20, 184, 166, 0.15);
+  --accent-emerald-glow: rgba(20, 184, 166, 0.16);
+  --accent-contrast: #031412;
+}
+
+:root {
   accent-color: var(--accent-emerald);
-  scrollbar-color: #252d3b transparent;
   scrollbar-width: thin;
 }
 
@@ -42,8 +139,8 @@ body,
 }
 
 ::selection {
-  background-color: rgba(16, 185, 129, 0.32);
-  color: #ffffff;
+  background-color: var(--accent-emerald-soft);
+  color: var(--text-primary);
 }
 
 .font-arabic {
@@ -54,7 +151,6 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Bento floating panel & frosted glass */
 .bento-panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -67,7 +163,6 @@ body,
   -webkit-backdrop-filter: blur(22px) saturate(145%);
 }
 
-/* Tauri frameless window drag helpers */
 .drag-region {
   -webkit-app-region: drag;
 }
@@ -75,10 +170,32 @@ body,
   -webkit-app-region: no-drag;
 }
 
-/* Hide native search clear button so only custom clear icon renders */
 input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
+}
+
+/* Animated Equalizer Bars */
+@keyframes eqBounce {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eqBounce 0.9s ease-in-out infinite;
+}
+.eq-bar:nth-child(2) {
+  animation-delay: 0.2s;
+  animation-duration: 0.75s;
+}
+.eq-bar:nth-child(3) {
+  animation-delay: 0.4s;
+  animation-duration: 1.05s;
 }
 
 /* Custom range input styling */
@@ -100,9 +217,9 @@ input[type="range"].furqaan-range::-webkit-slider-thumb {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #ffffff;
+  background: var(--text-primary);
   margin-top: -4px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   transition: transform 0.12s ease;
 }
 
@@ -119,11 +236,11 @@ dialog.furqaan-dialog {
   padding: 0;
   max-width: 440px;
   width: calc(100% - 32px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   margin: auto;
 }
 
 dialog.furqaan-dialog::backdrop {
-  background: rgba(3, 4, 7, 0.76);
+  background: rgba(3, 4, 7, 0.72);
   backdrop-filter: blur(8px);
 }

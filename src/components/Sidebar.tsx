@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Download, Heart, Library, ListMusic, Plus } from "lucide-react";
+import { Download, Heart, Library, Plus } from "lucide-react";
 import { Playlist, Reciter, ViewPage } from "../types";
-import { ReciterCover } from "./ReciterCover";
+import { PlaylistMosaicCover, ReciterCover } from "./ReciterCover";
 
 interface SidebarProps {
   activeView: ViewPage;
@@ -86,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 : "hover:bg-white/[0.04]"
             }`}
           >
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500/30 to-teal-900/60 border border-emerald-400/20 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-[var(--accent-emerald-soft)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
               <Heart className="w-4 h-4 text-[var(--accent-emerald)] fill-current" />
             </div>
             <div className="min-w-0 text-left">
@@ -130,7 +130,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           playlists.map((pl) => {
             const isActive =
               activeView.kind === "playlist" && activeView.playlistId === pl.id;
-            const firstTrack = pl.tracks[0];
             return (
               <button
                 key={pl.id}
@@ -142,18 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   isActive ? "bg-[var(--bg-hover)]" : "hover:bg-white/[0.04]"
                 }`}
               >
-                {firstTrack ? (
-                  <ReciterCover
-                    reciterId={firstTrack.reciterId}
-                    reciterName={firstTrack.reciterName}
-                    size="sm"
-                    rounded="xl"
-                  />
-                ) : (
-                  <div className="w-11 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
-                    <ListMusic className="w-4 h-4 text-[var(--text-muted)]" />
-                  </div>
-                )}
+                <PlaylistMosaicCover tracks={pl.tracks} sizeClass="w-11 h-11 rounded-xl" />
                 <div className="min-w-0 flex-1 text-left">
                   <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
                     {pl.name}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Play } from "lucide-react";
+import { Heart, Play } from "lucide-react";
 import { SURAHS } from "../data/surahs";
 import { toTrackRef } from "../services/mp3quran";
 import { Reciter, TrackRef } from "../types";
@@ -8,7 +8,9 @@ import { ReciterCover } from "../components/ReciterCover";
 interface SearchViewProps {
   reciters: Reciter[];
   query: string;
+  favoriteReciterIds: number[];
   onOpenReciter: (reciterId: number) => void;
+  onToggleFavoriteReciter: (reciterId: number) => void;
   onPlayTrack: (queue: TrackRef[], index: number) => void;
 }
 
@@ -17,7 +19,9 @@ type SearchFilter = "all" | "full114" | "surahs";
 export const SearchView: React.FC<SearchViewProps> = ({
   reciters,
   query,
+  favoriteReciterIds,
   onOpenReciter,
+  onToggleFavoriteReciter,
   onPlayTrack,
 }) => {
   const [filter, setFilter] = useState<SearchFilter>("all");
@@ -100,30 +104,49 @@ export const SearchView: React.FC<SearchViewProps> = ({
             Reciters
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            {matchingReciters.map((reciter) => (
-              <button
-                key={reciter.id}
-                type="button"
-                onClick={() => onOpenReciter(reciter.id)}
-                className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2.5"
-              >
-                <ReciterCover
-                  reciterId={reciter.id}
-                  reciterName={reciter.name}
-                  reciterNameAr={reciter.nameAr}
-                  size="md"
-                  rounded="xl"
-                />
-                <div>
-                  <div className="text-sm font-bold text-[var(--text-primary)] truncate">
-                    {reciter.name}
+            {matchingReciters.map((reciter) => {
+              const isFav = favoriteReciterIds.includes(reciter.id);
+              return (
+                <div
+                  key={reciter.id}
+                  onClick={() => onOpenReciter(reciter.id)}
+                  className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2.5 relative"
+                >
+                  <div className="relative">
+                    <ReciterCover
+                      reciterId={reciter.id}
+                      reciterName={reciter.name}
+                      reciterNameAr={reciter.nameAr}
+                      size="md"
+                      rounded="xl"
+                    />
+                    <button
+                      type="button"
+                      aria-label={isFav ? `Unfollow ${reciter.name}` : `Follow ${reciter.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFavoriteReciter(reciter.id);
+                      }}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all absolute top-2 right-2 z-20 cursor-pointer ${
+                        isFav
+                          ? "bg-black/60 border-[var(--accent-emerald)] text-[var(--accent-emerald)] opacity-100"
+                          : "bg-black/55 border-white/15 text-white opacity-0 group-hover:opacity-100 hover:scale-105"
+                      }`}
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-current" : ""}`} />
+                    </button>
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] tabular-nums truncate">
-                    {reciter.maxSurahs} Surahs · {reciter.moshaf.length} Moshaf
+                  <div>
+                    <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+                      {reciter.name}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] tabular-nums truncate">
+                      {reciter.maxSurahs} Surahs · {reciter.moshaf.length} Moshaf
+                    </div>
                   </div>
                 </div>
-              </button>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

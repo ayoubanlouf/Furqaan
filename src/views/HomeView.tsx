@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Play, Sparkles, UserCheck } from "lucide-react";
+import { Heart, Play, Sparkles } from "lucide-react";
 import { SURAHS, SURAH_BY_NUMBER } from "../data/surahs";
 import { isFeaturedReciter, toTrackRef } from "../services/mp3quran";
 import { HistoryItem, Reciter, TrackRef } from "../types";
@@ -16,6 +16,7 @@ interface HomeViewProps {
   downloadedTrackKeys: Set<string>;
   onRetryLoad: () => void;
   onOpenReciter: (reciterId: number, moshafId?: number) => void;
+  onToggleFavoriteReciter: (reciterId: number) => void;
   onPlayTrack: (queue: TrackRef[], index: number, startAtSecs?: number) => void;
   onGoSearch: () => void;
 }
@@ -32,6 +33,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   downloadedTrackKeys,
   onRetryLoad,
   onOpenReciter,
+  onToggleFavoriteReciter,
   onPlayTrack,
   onGoSearch,
 }) => {
@@ -115,7 +117,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         className="absolute inset-x-0 top-0 h-64 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 75% 100% at 25% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 75%)",
+            "radial-gradient(ellipse 75% 100% at 25% 0%, var(--accent-emerald-glow) 0%, transparent 75%)",
         }}
       />
 
@@ -232,9 +234,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         size="md"
                         rounded="xl"
                       />
-                      {isFav && (
-                        <UserCheck className="w-3.5 h-3.5 text-[var(--accent-emerald)] absolute top-2.5 right-2.5 z-20" />
-                      )}
+                      <button
+                        type="button"
+                        aria-label={isFav ? `Unfollow ${reciter.name}` : `Follow ${reciter.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleFavoriteReciter(reciter.id);
+                        }}
+                        className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all absolute top-2 right-2 z-20 cursor-pointer ${
+                          isFav
+                            ? "bg-black/60 border-[var(--accent-emerald)] text-[var(--accent-emerald)] opacity-100"
+                            : "bg-black/55 border-white/15 text-white opacity-0 group-hover:opacity-100 hover:scale-105"
+                        }`}
+                      >
+                        <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-current" : ""}`} />
+                      </button>
                       {primaryMoshaf && (
                         <button
                           type="button"

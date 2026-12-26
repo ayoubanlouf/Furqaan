@@ -1,7 +1,8 @@
 import React from "react";
-import { CheckCircle2, Download, ListMusic, Play, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, Play, Trash2 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { DownloadProgressEvent, Playlist, TrackRef } from "../types";
+import { PlaylistMosaicCover } from "../components/ReciterCover";
 import { TrackRow } from "../components/TrackRow";
 
 interface PlaylistViewProps {
@@ -47,9 +48,10 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
     <div className="pb-16">
       <header className="px-6 md:px-8 pt-8 pb-6 bg-gradient-to-b from-[rgba(212,168,83,0.12)] to-transparent border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="flex items-center gap-5">
-          <div className="w-20 h-20 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
-            <ListMusic className="w-9 h-9 text-[var(--accent-gold)]" />
-          </div>
+          <PlaylistMosaicCover
+            tracks={playlist.tracks}
+            sizeClass="w-24 h-24 rounded-2xl"
+          />
           <div className="space-y-1">
             <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
               {playlist.name}
