@@ -140,7 +140,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
               <button
                 type="button"
                 onClick={() => onPlayQueue(tracks, 0)}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] text-sm font-bold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-sm font-bold cursor-pointer transition-colors"
               >
                 <Play className="w-4 h-4 fill-current" />
                 Play All
@@ -161,7 +161,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                   onClick={() =>
                     onDeleteMoshafDownloads(reciter.id, activeMoshaf.id)
                   }
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-emerald-soft)] border border-[rgba(16,185,129,0.3)] text-sm font-semibold text-[var(--accent-emerald)] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-emerald-soft)] border border-[var(--accent-emerald)]/45 text-sm font-semibold text-[var(--accent-emerald)] cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   All {tracks.length} Offline
@@ -192,7 +192,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                 }
                 className={`p-2.5 rounded-full border transition-colors cursor-pointer ${
                   isFavoriteReciter
-                    ? "bg-[var(--accent-emerald-soft)] border-[rgba(16,185,129,0.35)] text-[var(--accent-emerald)]"
+                    ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/50 text-[var(--accent-emerald)]"
                     : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >

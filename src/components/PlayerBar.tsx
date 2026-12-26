@@ -64,7 +64,13 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
     player.duration > 0 ? Math.min(100, (player.currentTime / player.duration) * 100) : 0;
 
   return (
-    <footer className="h-[84px] shrink-0 px-4 flex items-center justify-between gap-4 z-30 select-none bg-[var(--bg-canvas)]">
+    <footer
+      className="h-[84px] shrink-0 px-4 flex items-center justify-between gap-4 z-30 select-none bg-[var(--bg-canvas)]"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 40% 100% at 50% 100%, var(--accent-emerald-glow-soft) 0%, transparent 75%)",
+      }}
+    >
       {/* Left: Now Playing Info with Reciter Cover */}
       <div className="w-[30%] min-w-[200px] flex items-center gap-3">
         {track && surah ? (

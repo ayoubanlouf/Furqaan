@@ -72,48 +72,54 @@
 :root[data-accent="emerald"] {
   --accent-emerald: #10b981;
   --accent-emerald-hover: #34d399;
-  --accent-emerald-soft: rgba(16, 185, 129, 0.15);
-  --accent-emerald-glow: rgba(16, 185, 129, 0.16);
+  --accent-emerald-soft: rgba(16, 185, 129, 0.17);
+  --accent-emerald-glow: rgba(16, 185, 129, 0.28);
+  --accent-emerald-glow-soft: rgba(16, 185, 129, 0.10);
   --accent-contrast: #04110b;
 }
 
 :root[data-accent="gold"] {
   --accent-emerald: #d4a853;
   --accent-emerald-hover: #e5be70;
-  --accent-emerald-soft: rgba(212, 168, 83, 0.16);
-  --accent-emerald-glow: rgba(212, 168, 83, 0.16);
+  --accent-emerald-soft: rgba(212, 168, 83, 0.18);
+  --accent-emerald-glow: rgba(212, 168, 83, 0.28);
+  --accent-emerald-glow-soft: rgba(212, 168, 83, 0.10);
   --accent-contrast: #171004;
 }
 
 :root[data-accent="crimson"] {
   --accent-emerald: #ef4444;
   --accent-emerald-hover: #f87171;
-  --accent-emerald-soft: rgba(239, 68, 68, 0.15);
-  --accent-emerald-glow: rgba(239, 68, 68, 0.16);
+  --accent-emerald-soft: rgba(239, 68, 68, 0.18);
+  --accent-emerald-glow: rgba(239, 68, 68, 0.28);
+  --accent-emerald-glow-soft: rgba(239, 68, 68, 0.11);
   --accent-contrast: #ffffff;
 }
 
 :root[data-accent="sapphire"] {
   --accent-emerald: #3b82f6;
   --accent-emerald-hover: #60a5fa;
-  --accent-emerald-soft: rgba(59, 130, 246, 0.16);
-  --accent-emerald-glow: rgba(59, 130, 246, 0.16);
+  --accent-emerald-soft: rgba(59, 130, 246, 0.18);
+  --accent-emerald-glow: rgba(59, 130, 246, 0.28);
+  --accent-emerald-glow-soft: rgba(59, 130, 246, 0.11);
   --accent-contrast: #ffffff;
 }
 
 :root[data-accent="violet"] {
   --accent-emerald: #8b5cf6;
   --accent-emerald-hover: #a78bfa;
-  --accent-emerald-soft: rgba(139, 92, 246, 0.16);
-  --accent-emerald-glow: rgba(139, 92, 246, 0.16);
+  --accent-emerald-soft: rgba(139, 92, 246, 0.18);
+  --accent-emerald-glow: rgba(139, 92, 246, 0.28);
+  --accent-emerald-glow-soft: rgba(139, 92, 246, 0.11);
   --accent-contrast: #ffffff;
 }
 
 :root[data-accent="teal"] {
   --accent-emerald: #14b8a6;
   --accent-emerald-hover: #2dd4bf;
-  --accent-emerald-soft: rgba(20, 184, 166, 0.15);
-  --accent-emerald-glow: rgba(20, 184, 166, 0.16);
+  --accent-emerald-soft: rgba(20, 184, 166, 0.17);
+  --accent-emerald-glow: rgba(20, 184, 166, 0.28);
+  --accent-emerald-glow-soft: rgba(20, 184, 166, 0.10);
   --accent-contrast: #031412;
 }
 

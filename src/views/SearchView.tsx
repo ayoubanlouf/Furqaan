@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { Heart, Play } from "lucide-react";
+import { Heart, Play, Sparkles } from "lucide-react";
 import { SURAHS } from "../data/surahs";
+import { findClosestReciters, findClosestSurahs } from "../services/fuzzySearch";
 import { toTrackRef } from "../services/mp3quran";
 import { Reciter, TrackRef } from "../types";
 import { ReciterCover } from "../components/ReciterCover";
@@ -66,6 +67,33 @@ export const SearchView: React.FC<SearchViewProps> = ({
     );
   }, [filter, normalized, query]);
 
+  const suggestedReciters = useMemo(() => {
+    if (!normalized || matchingReciters.length > 0 || filter === "surahs") {
+      return [];
+    }
+    const pool =
+      filter === "full114"
+        ? reciters.filter((r) => r.maxSurahs === 114)
+        : reciters;
+    return findClosestReciters(pool, query);
+  }, [filter, matchingReciters.length, normalized, query, reciters]);
+
+  const suggestedSurahs = useMemo(() => {
+    if (!normalized || matchingSurahs.length > 0 || filter === "full114") {
+      return [];
+    }
+    return findClosestSurahs(SURAHS, query);
+  }, [filter, matchingSurahs.length, normalized, query]);
+
+  const displayReciters =
+    matchingReciters.length > 0 ? matchingReciters : suggestedReciters;
+  const displaySurahs =
+    matchingSurahs.length > 0 ? matchingSurahs : suggestedSurahs;
+  const isFuzzyReciters =
+    matchingReciters.length === 0 && suggestedReciters.length > 0;
+  const isFuzzySurahs =
+    matchingSurahs.length === 0 && suggestedSurahs.length > 0;
+
   return (
     <div className="p-6 space-y-6 pb-16">
       {/* Filter Pills */}
@@ -97,20 +125,27 @@ export const SearchView: React.FC<SearchViewProps> = ({
         </div>
       </div>
 
-      {/* Matching Reciters */}
-      {matchingReciters.length > 0 && (
+      {/* Matching or Closest-Match Reciters */}
+      {displayReciters.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
-            Reciters
-          </h2>
+          <div className="flex items-center gap-2">
+            {isFuzzyReciters && (
+              <Sparkles className="w-4 h-4 text-[var(--accent-emerald)]" />
+            )}
+            <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+              {isFuzzyReciters
+                ? `No exact match for "${query}" — Closest Reciters`
+                : "Reciters"}
+            </h2>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            {matchingReciters.map((reciter) => {
+            {displayReciters.map((reciter) => {
               const isFav = favoriteReciterIds.includes(reciter.id);
               return (
                 <div
                   key={reciter.id}
                   onClick={() => onOpenReciter(reciter.id)}
-                  className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2.5 relative"
+                  className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 text-left transition-colors cursor-pointer space-y-2.5 relative"
                 >
                   <div className="relative">
                     <ReciterCover
@@ -151,19 +186,21 @@ export const SearchView: React.FC<SearchViewProps> = ({
         </section>
       )}
 
-      {/* Matching Surahs */}
-      {matchingSurahs.length > 0 && defaultReciter && (
+      {/* Matching or Closest-Match Surahs */}
+      {displaySurahs.length > 0 && defaultReciter && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
-              Surahs
+              {isFuzzySurahs
+                ? `Closest Surahs for "${query}"`
+                : "Surahs"}
             </h2>
             <span className="text-xs text-[var(--text-muted)]">
               Quick play with {defaultReciter.name}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {matchingSurahs.map((surah) => {
+            {displaySurahs.map((surah) => {
               const moshaf =
                 defaultReciter.moshaf.find((m) =>
                   m.surahList.includes(surah.number)
@@ -180,7 +217,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     const idx = moshaf.surahList.indexOf(surah.number);
                     onPlayTrack(queue, idx >= 0 ? idx : 0);
                   }}
-                  className="group flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer"
+                  className="group flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 text-left transition-colors cursor-pointer"
                 >
                   <span className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-xs font-bold text-[var(--accent-emerald)] flex items-center justify-center tabular-nums shrink-0">
                     {surah.number}
@@ -206,7 +243,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
         </section>
       )}
 
-      {matchingReciters.length === 0 && matchingSurahs.length === 0 && (
+      {displayReciters.length === 0 && displaySurahs.length === 0 && (
         <div className="py-16 text-center text-sm text-[var(--text-muted)]">
           No reciters or surahs matched "{query}".
         </div>

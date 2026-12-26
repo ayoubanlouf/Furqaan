@@ -46,7 +46,13 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
 
   return (
     <div className="pb-16">
-      <header className="px-6 md:px-8 pt-8 pb-6 bg-gradient-to-b from-[rgba(212,168,83,0.12)] to-transparent border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <header
+        className="px-6 md:px-8 pt-8 pb-6 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-end justify-between gap-4"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
+        }}
+      >
         <div className="flex items-center gap-5">
           <PlaylistMosaicCover
             tracks={playlist.tracks}
@@ -73,7 +79,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
             type="button"
             disabled={playlist.tracks.length === 0}
             onClick={() => onPlayQueue(playlist.tracks, 0)}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] text-sm font-bold disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-sm font-bold disabled:opacity-40 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
             Play

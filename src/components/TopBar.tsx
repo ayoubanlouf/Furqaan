@@ -242,7 +242,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           aria-label="Toggle Now Playing Panel"
           className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
             rightPanelOpen
-              ? "bg-[var(--accent-emerald-soft)] border-[rgba(16,185,129,0.35)] text-[var(--accent-emerald)]"
+              ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/50 text-[var(--accent-emerald)]"
               : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           }`}
         >

@@ -62,7 +62,13 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
     .slice(Math.max(0, queueIndex + 1), Math.max(0, queueIndex + 8));
 
   return (
-    <aside className="w-[310px] shrink-0 h-full bento-panel flex flex-col overflow-hidden">
+    <aside
+      className="w-[310px] shrink-0 h-full bento-panel flex flex-col overflow-hidden"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 120% 45% at 50% 0%, var(--accent-emerald-glow-soft) 0%, transparent 72%)",
+      }}
+    >
       {/* Panel Header */}
       <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 bg-[var(--bg-elevated)] p-0.5 rounded-full border border-[var(--border-subtle)]">
@@ -197,7 +203,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                     onClick={() => onToggleFavoriteReciter(currentTrack.reciterId)}
                     className={`px-3 py-1 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 cursor-pointer transition-colors ${
                       isFavoriteReciter
-                        ? "bg-[var(--accent-emerald-soft)] border-[rgba(16,185,129,0.35)] text-[var(--accent-emerald)]"
+                        ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/50 text-[var(--accent-emerald)]"
                         : "border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                     }`}
                   >

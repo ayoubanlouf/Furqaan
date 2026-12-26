@@ -26,7 +26,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [filter, setFilter] = useState<"all" | "playlists" | "reciters">("all");
 
   return (
-    <aside className="w-[260px] shrink-0 h-full bento-panel flex flex-col overflow-hidden select-none">
+    <aside
+      className="w-[260px] shrink-0 h-full bento-panel flex flex-col overflow-hidden select-none"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 120% 40% at 15% 0%, var(--accent-emerald-glow-soft) 0%, transparent 70%)",
+      }}
+    >
       {/* Your Library Header */}
       <div className="px-4 pt-4 pb-3 flex items-center justify-between">
         <button

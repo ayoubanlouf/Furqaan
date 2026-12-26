@@ -111,13 +111,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="relative p-6 space-y-8 pb-16">
-      {/* Subtle Ambient Aura at Top of Home */}
+      {/* Ambient Accent Aura at Top of Home */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-64 pointer-events-none"
+        className="absolute inset-x-0 top-0 h-80 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 75% 100% at 25% 0%, var(--accent-emerald-glow) 0%, transparent 75%)",
+            "radial-gradient(ellipse 85% 100% at 22% 0%, var(--accent-emerald-glow) 0%, var(--accent-emerald-glow-soft) 45%, transparent 80%)",
         }}
       />
 
@@ -181,7 +181,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     {item.reciterName}
                   </div>
                 </div>
-                <div className="w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[#04110b] flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                <div className="w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                   <Play className="w-4 h-4 fill-current ml-0.5" />
                 </div>
               </motion.button>
@@ -224,7 +224,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     whileHover={{ y: -3 }}
                     transition={{ duration: 0.16 }}
                     onClick={() => onOpenReciter(reciter.id)}
-                    className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] transition-colors cursor-pointer flex flex-col gap-3"
+                    className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 transition-colors cursor-pointer flex flex-col gap-3"
                   >
                     <div className="relative">
                       <ReciterCover
@@ -260,7 +260,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             );
                             onPlayTrack(queue, 0);
                           }}
-                          className="w-10 h-10 rounded-full bg-[var(--accent-emerald)] text-[#04110b] flex items-center justify-center shadow-xl absolute bottom-2.5 right-2.5 z-20 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                          className="w-10 h-10 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center shadow-xl absolute bottom-2.5 right-2.5 z-20 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
                         >
                           <Play className="w-4 h-4 fill-current ml-0.5" />
                         </button>
@@ -307,7 +307,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     const idx = moshaf.surahList.indexOf(num);
                     onPlayTrack(queue, idx >= 0 ? idx : 0);
                   }}
-                  className="group p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2.5"
+                  className="group p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 text-left transition-colors cursor-pointer space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[var(--accent-emerald)] tabular-nums">

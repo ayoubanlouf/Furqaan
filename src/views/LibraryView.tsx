@@ -57,7 +57,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         <button
           type="button"
           onClick={onOpenCreatePlaylist}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] text-xs font-bold cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-xs font-bold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           New Playlist

@@ -102,7 +102,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
           <button
             type="submit"
             disabled={!name.trim()}
-            className="px-5 py-2 rounded-full text-sm font-semibold bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] disabled:opacity-40 cursor-pointer"
+            className="px-5 py-2 rounded-full text-sm font-semibold bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] disabled:opacity-40 cursor-pointer"
           >
             Create
           </button>
