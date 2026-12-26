@@ -71,8 +71,8 @@ export const TopBar: React.FC<TopBarProps> = ({
     if (inTauri) getCurrentWindow().toggleMaximize();
   };
 
-  const handleHideToTray = () => {
-    if (inTauri) getCurrentWindow().hide();
+  const handleClose = () => {
+    if (inTauri) getCurrentWindow().close();
   };
 
   return (
@@ -262,9 +262,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleHideToTray}
-              title="Minimize to System Tray"
-              aria-label="Minimize to System Tray"
+              onClick={handleClose}
+              title="Close"
+              aria-label="Close"
               className="w-8 h-8 rounded-lg hover:bg-rose-500/20 flex items-center justify-center text-[var(--text-secondary)] hover:text-rose-300 cursor-pointer"
             >
               <X className="w-4 h-4" />
