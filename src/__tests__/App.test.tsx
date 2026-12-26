@@ -34,12 +34,13 @@ describe("Furqaan App", () => {
     );
   });
 
-  it("renders Furqaan shell and loads reciters", async () => {
+  it("renders Furqaan 3-column bento shell and loads reciters", async () => {
     render(<App />);
     expect(screen.getByText("Furqaan")).toBeInTheDocument();
+    expect(screen.getByText("Your Library")).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("Assalamu Alaikum")).toBeInTheDocument();
+      expect(screen.getByText("Featured Reciters")).toBeInTheDocument();
       expect(screen.getAllByText("Mishary Alafasy").length).toBeGreaterThan(0);
     });
   });

@@ -1,6 +1,6 @@
 import { Moshaf, Reciter, TrackRef } from "../types";
 
-const CACHE_KEY = "furqaan_reciters_cache_v1";
+const CACHE_KEY = "furqaan_reciters_cache_v2";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface RawMoshaf {
@@ -22,7 +22,14 @@ interface RawRecitersResponse {
   reciters: RawReciter[];
 }
 
-// Well-known reciters prioritized on the Home screen when present
+export interface RawQuranicAudioQari {
+  id: number;
+  name: string;
+  arabic_name?: string | null;
+  relative_path: string;
+  file_formats?: string;
+}
+
 const FEATURED_KEYWORDS = [
   "mishary",
   "alafasy",
@@ -32,6 +39,7 @@ const FEATURED_KEYWORDS = [
   "shuraim",
   "maher",
   "muaiqly",
+  "meaqli",
   "minshawi",
   "husary",
   "dosari",
@@ -44,6 +52,25 @@ const FEATURED_KEYWORDS = [
   "qatami",
   "luhaidan",
 ];
+
+export function normalizeReciterName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/['’`-]/g, "")
+    .replace(/\b(sheikh|shaykh|imam|dr|al|ash|el|abd|abdul)\b/g, " ")
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, "")
+    .trim();
+}
+
+export function normalizeArabicName(name: string): string {
+  return name
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, "")
+    .trim();
+}
 
 export function parseSurahList(raw: string): number[] {
   if (!raw) return [];
@@ -77,14 +104,15 @@ export function toTrackRef(reciter: Reciter, moshaf: Moshaf, surahNumber: number
 
 export function mergeReciterCatalog(
   engList: RawReciter[],
-  arList: RawReciter[]
+  arList: RawReciter[],
+  quranicAudioList: RawQuranicAudioQari[] = []
 ): Reciter[] {
   const arMap = new Map<number, string>();
   for (const r of arList) {
     arMap.set(r.id, r.name);
   }
 
-  return engList
+  const baseReciters: Reciter[] = engList
     .map((r): Reciter => {
       const moshaf: Moshaf[] = (r.moshaf || [])
         .map((m) => {
@@ -110,6 +138,52 @@ export function mergeReciterCatalog(
       };
     })
     .filter((r) => r.moshaf.length > 0);
+
+  // Build deduplication indexes (English + Arabic)
+  const seenEn = new Set<string>(baseReciters.map((r) => normalizeReciterName(r.name)));
+  const seenAr = new Set<string>(
+    baseReciters.map((r) => normalizeArabicName(r.nameAr)).filter(Boolean)
+  );
+
+  const full114 = Array.from({ length: 114 }, (_, i) => i + 1);
+
+  for (const qa of quranicAudioList) {
+    if (!qa.relative_path || !qa.name) continue;
+    if (qa.file_formats && !qa.file_formats.toLowerCase().includes("mp3")) continue;
+
+    const normEn = normalizeReciterName(qa.name);
+    const normAr = qa.arabic_name ? normalizeArabicName(qa.arabic_name) : "";
+
+    if ((normEn && seenEn.has(normEn)) || (normAr && seenAr.has(normAr))) {
+      // Already present in MP3Quran — skip to prevent duplicate reciters
+      continue;
+    }
+
+    if (normEn) seenEn.add(normEn);
+    if (normAr) seenAr.add(normAr);
+
+    const rel = qa.relative_path.replace(/^\/+/, "");
+    const server = `https://download.quranicaudio.com/quran/${rel.endsWith("/") ? rel : `${rel}/`}`;
+
+    baseReciters.push({
+      id: 100000 + qa.id,
+      name: qa.name.trim(),
+      nameAr: (qa.arabic_name || qa.name).trim(),
+      letter: qa.name.trim().charAt(0).toUpperCase(),
+      moshaf: [
+        {
+          id: 900000 + qa.id,
+          name: "QuranicAudio Complete",
+          server,
+          surahTotal: 114,
+          surahList: full114,
+        },
+      ],
+      maxSurahs: 114,
+    });
+  }
+
+  return baseReciters;
 }
 
 export function isFeaturedReciter(reciter: Reciter): boolean {
@@ -133,9 +207,14 @@ export async function fetchRecitersCatalog(forceRefresh = false): Promise<Recite
   }
 
   try {
-    const [engRes, arRes] = await Promise.all([
+    const canFetchQa =
+      typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+    const [engRes, arRes, qaRes] = await Promise.all([
       fetch("https://www.mp3quran.net/api/v3/reciters?language=eng"),
       fetch("https://www.mp3quran.net/api/v3/reciters?language=ar"),
+      canFetchQa
+        ? fetch("https://quranicaudio.com/api/qaris").catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     if (!engRes.ok) {
@@ -144,7 +223,14 @@ export async function fetchRecitersCatalog(forceRefresh = false): Promise<Recite
 
     const engJson = (await engRes.json()) as RawRecitersResponse;
     const arJson = arRes.ok ? ((await arRes.json()) as RawRecitersResponse) : { reciters: [] };
-    const merged = mergeReciterCatalog(engJson.reciters || [], arJson.reciters || []);
+    const qaJson =
+      qaRes && qaRes.ok ? ((await qaRes.json()) as RawQuranicAudioQari[]) : [];
+
+    const merged = mergeReciterCatalog(
+      engJson.reciters || [],
+      arJson.reciters || [],
+      Array.isArray(qaJson) ? qaJson : []
+    );
 
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: merged }));
@@ -154,7 +240,6 @@ export async function fetchRecitersCatalog(forceRefresh = false): Promise<Recite
 
     return merged;
   } catch (err) {
-    // Fallback to stale cache if offline
     try {
       const cachedRaw = localStorage.getItem(CACHE_KEY);
       if (cachedRaw) {

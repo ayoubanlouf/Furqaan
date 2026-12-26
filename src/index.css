@@ -1,27 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #07090d;
-  --bg-surface: #0d1117;
-  --bg-elevated: #141a23;
-  --bg-hover: #1b2330;
-  --bg-glass: rgba(13, 17, 23, 0.82);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --bg-canvas: #030407;
+  --bg-surface: #0b0e14;
+  --bg-elevated: #121721;
+  --bg-hover: #19202e;
+  --bg-glass: rgba(11, 14, 20, 0.78);
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-strong: rgba(255, 255, 255, 0.13);
 
-  --text-primary: #f3f5f8;
-  --text-secondary: #9aa4b2;
-  --text-muted: #6b7687;
+  --text-primary: #f4f6f9;
+  --text-secondary: #9da7b6;
+  --text-muted: #687385;
 
   --accent-emerald: #10b981;
   --accent-emerald-hover: #34d399;
-  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-emerald-soft: rgba(16, 185, 129, 0.15);
   --accent-gold: #d4a853;
   --accent-gold-soft: rgba(212, 168, 83, 0.14);
 
   color-scheme: dark;
   accent-color: var(--accent-emerald);
-  scrollbar-color: #2a3342 transparent;
+  scrollbar-color: #252d3b transparent;
   scrollbar-width: thin;
 }
 
@@ -54,11 +54,31 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile glass surface for player bar & sticky headers */
+/* Bento floating panel & frosted glass */
+.bento-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+}
+
 .glass-surface {
   background: var(--bg-glass);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+/* Tauri frameless window drag helpers */
+.drag-region {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Hide native search clear button so only custom clear icon renders */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 /* Custom range input styling */
@@ -95,15 +115,15 @@ dialog.furqaan-dialog {
   background: var(--bg-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 0;
   max-width: 440px;
   width: calc(100% - 32px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
   margin: auto;
 }
 
 dialog.furqaan-dialog::backdrop {
-  background: rgba(4, 6, 10, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(3, 4, 7, 0.76);
+  backdrop-filter: blur(8px);
 }

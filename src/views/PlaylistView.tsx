@@ -124,6 +124,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                   key={track.trackKey}
                   track={track}
                   index={idx + 1}
+                  showCover
                   subtitle={`${track.reciterName} · ${track.moshafName}${
                     surah ? ` · ${surah.nameEn}` : ""
                   }`}

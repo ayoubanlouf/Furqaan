@@ -1,8 +1,10 @@
-import React from "react";
-import { ArrowRight, Clock, Play, Sparkles, UserCheck } from "lucide-react";
+import React, { useState } from "react";
+import { motion } from "motion/react";
+import { Play, Sparkles, UserCheck } from "lucide-react";
 import { SURAHS, SURAH_BY_NUMBER } from "../data/surahs";
 import { isFeaturedReciter, toTrackRef } from "../services/mp3quran";
 import { HistoryItem, Reciter, TrackRef } from "../types";
+import { ReciterCover } from "../components/ReciterCover";
 
 interface HomeViewProps {
   reciters: Reciter[];
@@ -33,6 +35,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onPlayTrack,
   onGoSearch,
 }) => {
+  const [homeChip, setHomeChip] = useState<"all" | "full114" | "surahs">("all");
+
   const visibleReciters = offlineMode
     ? reciters.filter((r) =>
         r.moshaf.some((m) =>
@@ -41,12 +45,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )
     : reciters;
 
-  const featured = visibleReciters
+  const filteredByChip =
+    homeChip === "full114"
+      ? visibleReciters.filter((r) => r.maxSurahs === 114)
+      : visibleReciters;
+
+  const featured = filteredByChip
     .filter((r) => isFeaturedReciter(r) && r.maxSurahs >= 100)
     .slice(0, 12);
 
   const fallbackFeatured =
-    featured.length > 0 ? featured : visibleReciters.slice(0, 12);
+    featured.length > 0 ? featured : filteredByChip.slice(0, 12);
 
   const defaultReciter =
     reciters.find((r) => r.name.toLowerCase().includes("mishary")) ??
@@ -55,13 +64,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   if (loading && reciters.length === 0) {
     return (
-      <div className="p-8 space-y-6">
-        <div className="h-8 w-56 rounded-lg bg-[var(--bg-elevated)] animate-pulse" />
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="p-6 space-y-6">
+        <div className="flex gap-2">
+          <div className="h-8 w-16 rounded-full bg-[var(--bg-elevated)] animate-pulse" />
+          <div className="h-8 w-24 rounded-full bg-[var(--bg-elevated)] animate-pulse" />
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-14 rounded-xl bg-[var(--bg-elevated)] animate-pulse"
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="h-44 rounded-2xl bg-[var(--bg-elevated)] animate-pulse"
+              className="h-48 rounded-2xl bg-[var(--bg-elevated)] animate-pulse"
             />
           ))}
         </div>
@@ -88,152 +108,174 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }
 
   return (
-    <div className="p-6 md:p-8 space-y-10 pb-16">
-      {/* Greeting Banner */}
-      <section className="rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            Assalamu Alaikum
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)] max-w-xl">
-            {reciters.length > 0
-              ? `${reciters.length} reciters ready to stream or download for offline listening.`
-              : "Browse reciters and surahs."}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onGoSearch}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] text-sm font-semibold shrink-0 cursor-pointer transition-colors"
-        >
-          <span>Explore All Reciters</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </section>
+    <div className="relative p-6 space-y-8 pb-16">
+      {/* Subtle Ambient Aura at Top of Home */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-64 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 75% 100% at 25% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 75%)",
+        }}
+      />
 
-      {/* Continue Listening */}
-      {history.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[var(--accent-emerald)]" />
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
-              Continue Listening
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {history.slice(0, 6).map((item) => {
-              const surah = SURAH_BY_NUMBER.get(item.surahNumber);
-              if (!surah) return null;
-              return (
-                <button
-                  key={item.trackKey}
-                  type="button"
-                  onClick={() => onPlayTrack([item], 0, item.positionSecs)}
-                  className="group flex items-center gap-3.5 p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-[var(--bg-surface)] flex flex-col items-center justify-center shrink-0">
-                    <span className="font-arabic text-base text-[var(--accent-emerald)]">
-                      {surah.nameAr}
-                    </span>
+      {/* Top Filter Chips (Spotify-style) */}
+      <div className="relative flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "full114", label: "Full 114 Surahs" },
+              { id: "surahs", label: "Surahs" },
+            ] as const
+          ).map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setHomeChip(chip.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                homeChip === chip.id
+                  ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
+                  : "bg-white/[0.07] text-[var(--text-primary)] hover:bg-white/[0.12]"
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+
+        <span className="text-xs text-[var(--text-muted)] tabular-nums">
+          {reciters.length} Reciters · 114 Surahs
+        </span>
+      </div>
+
+      {/* Spotify-style 2x3 Quick-Resume / Continue Listening Grid */}
+      {history.length > 0 && homeChip !== "surahs" && (
+        <section className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {history.slice(0, 6).map((item) => {
+            const surah = SURAH_BY_NUMBER.get(item.surahNumber);
+            if (!surah) return null;
+            return (
+              <motion.button
+                key={item.trackKey}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                type="button"
+                onClick={() => onPlayTrack([item], 0, item.positionSecs)}
+                className="group flex items-center gap-3 pr-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.04] overflow-hidden text-left transition-colors cursor-pointer"
+              >
+                <ReciterCover
+                  reciterId={item.reciterId}
+                  reciterName={item.reciterName}
+                  size="sm"
+                  rounded="lg"
+                  className="rounded-none w-14 h-14"
+                />
+                <div className="min-w-0 flex-1 py-1.5">
+                  <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    {surah.number}. {surah.transliteration}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                      {surah.number}. {surah.transliteration}
-                    </div>
-                    <div className="text-xs text-[var(--text-secondary)] truncate">
-                      {item.reciterName}
-                    </div>
+                  <div className="text-xs text-[var(--text-secondary)] truncate">
+                    {item.reciterName}
                   </div>
-                  <div className="w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[#04110b] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                    <Play className="w-4 h-4 fill-current ml-0.5" />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                </div>
+                <div className="w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[#04110b] flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                  <Play className="w-4 h-4 fill-current ml-0.5" />
+                </div>
+              </motion.button>
+            );
+          })}
         </section>
       )}
 
-      {/* Featured Reciters */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[var(--accent-gold)]" />
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
-              {offlineMode ? "Downloaded Reciters" : "Featured Reciters"}
-            </h2>
+      {/* Featured Reciters Shelf */}
+      {homeChip !== "surahs" && (
+        <section className="relative space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[var(--accent-gold)]" />
+              <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                {offlineMode ? "Downloaded Reciters" : "Featured Reciters"}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onGoSearch}
+              className="text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              Show all ({filteredByChip.length})
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onGoSearch}
-            className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-          >
-            See all ({visibleReciters.length})
-          </button>
-        </div>
 
-        {fallbackFeatured.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center text-sm text-[var(--text-secondary)]">
-            No downloaded reciters yet. Turn off Offline Mode or download a surah first.
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
-            {fallbackFeatured.map((reciter) => {
-              const isFav = favoriteReciterIds.includes(reciter.id);
-              const primaryMoshaf = reciter.moshaf[0];
-              return (
-                <div
-                  key={reciter.id}
-                  onClick={() => onOpenReciter(reciter.id)}
-                  className="group p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] transition-colors cursor-pointer flex flex-col gap-3"
-                >
-                  <div className="relative aspect-square rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col items-center justify-center p-3 text-center">
-                    <span className="font-arabic text-xl text-[var(--text-primary)] leading-snug line-clamp-2">
-                      {reciter.nameAr}
-                    </span>
-                    {isFav && (
-                      <UserCheck className="w-3.5 h-3.5 text-[var(--accent-emerald)] absolute top-2.5 right-2.5" />
-                    )}
-                    {primaryMoshaf && (
-                      <button
-                        type="button"
-                        aria-label={`Play ${reciter.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const queue = primaryMoshaf.surahList.map((s) =>
-                            toTrackRef(reciter, primaryMoshaf, s)
-                          );
-                          onPlayTrack(queue, 0);
-                        }}
-                        className="w-10 h-10 rounded-full bg-[var(--accent-emerald)] text-[#04110b] flex items-center justify-center shadow-lg absolute bottom-2.5 right-2.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
-                      >
-                        <Play className="w-4 h-4 fill-current ml-0.5" />
-                      </button>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                      {reciter.name}
+          {fallbackFeatured.length === 0 ? (
+            <div className="p-8 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center text-sm text-[var(--text-secondary)]">
+              No downloaded reciters yet. Turn off Offline Mode or download a surah first.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
+              {fallbackFeatured.map((reciter) => {
+                const isFav = favoriteReciterIds.includes(reciter.id);
+                const primaryMoshaf = reciter.moshaf[0];
+                return (
+                  <motion.div
+                    key={reciter.id}
+                    whileHover={{ y: -3 }}
+                    transition={{ duration: 0.16 }}
+                    onClick={() => onOpenReciter(reciter.id)}
+                    className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] transition-colors cursor-pointer flex flex-col gap-3"
+                  >
+                    <div className="relative">
+                      <ReciterCover
+                        reciterId={reciter.id}
+                        reciterName={reciter.name}
+                        reciterNameAr={reciter.nameAr}
+                        size="md"
+                        rounded="xl"
+                      />
+                      {isFav && (
+                        <UserCheck className="w-3.5 h-3.5 text-[var(--accent-emerald)] absolute top-2.5 right-2.5 z-20" />
+                      )}
+                      {primaryMoshaf && (
+                        <button
+                          type="button"
+                          aria-label={`Play ${reciter.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const queue = primaryMoshaf.surahList.map((s) =>
+                              toTrackRef(reciter, primaryMoshaf, s)
+                            );
+                            onPlayTrack(queue, 0);
+                          }}
+                          className="w-10 h-10 rounded-full bg-[var(--accent-emerald)] text-[#04110b] flex items-center justify-center shadow-xl absolute bottom-2.5 right-2.5 z-20 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                        >
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        </button>
+                      )}
                     </div>
-                    <div className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
-                      {reciter.maxSurahs} Surahs · {reciter.moshaf.length}{" "}
-                      {reciter.moshaf.length === 1 ? "recitation" : "recitations"}
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+                        {reciter.name}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums truncate">
+                        {reciter.maxSurahs} Surahs · {reciter.moshaf.length}{" "}
+                        {reciter.moshaf.length === 1 ? "Moshaf" : "Moshafs"}
+                      </div>
                     </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
-      {/* Quick Surah Picks */}
+      {/* Popular Surahs */}
       {defaultReciter && !offlineMode && (
-        <section className="space-y-4">
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">
+        <section className="relative space-y-4">
+          <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
             Popular Surahs
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {POPULAR_SURAH_NUMS.map((num) => {
               const surah = SURAHS[num - 1];
               const moshaf =
@@ -251,10 +293,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     const idx = moshaf.surahList.indexOf(num);
                     onPlayTrack(queue, idx >= 0 ? idx : 0);
                   }}
-                  className="p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2"
+                  className="group p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[var(--accent-emerald)] tabular-nums">
+                    <span className="text-xs font-bold text-[var(--accent-emerald)] tabular-nums">
                       {String(surah.number).padStart(3, "0")}
                     </span>
                     <span className="font-arabic text-base text-[var(--text-secondary)]">
@@ -262,7 +304,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </span>
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    <div className="text-sm font-bold text-[var(--text-primary)] truncate">
                       {surah.transliteration}
                     </div>
                     <div className="text-[11px] text-[var(--text-muted)] truncate">

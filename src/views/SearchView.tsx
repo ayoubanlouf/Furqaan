@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { Play, Search as SearchIcon, X } from "lucide-react";
+import { Play } from "lucide-react";
 import { SURAHS } from "../data/surahs";
 import { toTrackRef } from "../services/mp3quran";
 import { Reciter, TrackRef } from "../types";
+import { ReciterCover } from "../components/ReciterCover";
 
 interface SearchViewProps {
   reciters: Reciter[];
+  query: string;
   onOpenReciter: (reciterId: number) => void;
   onPlayTrack: (queue: TrackRef[], index: number) => void;
 }
@@ -14,10 +16,10 @@ type SearchFilter = "all" | "full114" | "surahs";
 
 export const SearchView: React.FC<SearchViewProps> = ({
   reciters,
+  query,
   onOpenReciter,
   onPlayTrack,
 }) => {
-  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SearchFilter>("all");
 
   const defaultReciter = useMemo(
@@ -61,32 +63,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
   }, [filter, normalized, query]);
 
   return (
-    <div className="p-6 md:p-8 space-y-6 pb-16">
-      {/* Search Header */}
-      <div className="space-y-4">
-        <div className="relative max-w-xl">
-          <SearchIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search reciters (English or Arabic) or surahs (e.g. Al-Kahf, 18)..."
-            className="w-full pl-11 pr-10 py-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[var(--accent-emerald)] outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Filter Pills */}
+    <div className="p-6 space-y-6 pb-16">
+      {/* Filter Pills */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {(
             [
@@ -104,7 +83,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               onClick={() => setFilter(tab.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                 filter === tab.id
-                  ? "bg-[var(--accent-emerald)] text-[#04110b]"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
                   : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
               }`}
             >
@@ -117,25 +96,31 @@ export const SearchView: React.FC<SearchViewProps> = ({
       {/* Matching Reciters */}
       {matchingReciters.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-base font-bold text-[var(--text-primary)]">
+          <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
             Reciters
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
             {matchingReciters.map((reciter) => (
               <button
                 key={reciter.id}
                 type="button"
                 onClick={() => onOpenReciter(reciter.id)}
-                className="p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2"
+                className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2.5"
               >
-                <div className="font-arabic text-lg text-[var(--accent-emerald)] truncate">
-                  {reciter.nameAr}
-                </div>
-                <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                  {reciter.name}
-                </div>
-                <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                  {reciter.maxSurahs} Surahs · {reciter.moshaf.length} Moshaf
+                <ReciterCover
+                  reciterId={reciter.id}
+                  reciterName={reciter.name}
+                  reciterNameAr={reciter.nameAr}
+                  size="md"
+                  rounded="xl"
+                />
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    {reciter.name}
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] tabular-nums truncate">
+                    {reciter.maxSurahs} Surahs · {reciter.moshaf.length} Moshaf
+                  </div>
                 </div>
               </button>
             ))}
@@ -147,7 +132,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       {matchingSurahs.length > 0 && defaultReciter && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[var(--text-primary)]">
+            <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
               Surahs
             </h2>
             <span className="text-xs text-[var(--text-muted)]">
@@ -174,7 +159,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                   }}
                   className="group flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer"
                 >
-                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-xs font-semibold text-[var(--accent-emerald)] flex items-center justify-center tabular-nums shrink-0">
+                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-xs font-bold text-[var(--accent-emerald)] flex items-center justify-center tabular-nums shrink-0">
                     {surah.number}
                   </span>
                   <div className="min-w-0 flex-1">

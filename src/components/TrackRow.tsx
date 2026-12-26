@@ -12,11 +12,13 @@ import {
 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { DownloadProgressEvent, Playlist, TrackRef } from "../types";
+import { ReciterCover } from "./ReciterCover";
 
 interface TrackRowProps {
   track: TrackRef;
   index?: number;
   subtitle?: string;
+  showCover?: boolean;
   isCurrent: boolean;
   isPlaying: boolean;
   isLiked: boolean;
@@ -35,6 +37,7 @@ export const TrackRow: React.FC<TrackRowProps> = ({
   track,
   index,
   subtitle,
+  showCover = false,
   isCurrent,
   isPlaying,
   isLiked,
@@ -53,19 +56,26 @@ export const TrackRow: React.FC<TrackRowProps> = ({
   if (!surah) return null;
 
   const isDownloading =
-    downloadProgress?.status === "queued" || downloadProgress?.status === "downloading";
+    downloadProgress?.status === "queued" ||
+    downloadProgress?.status === "downloading";
 
   const pct =
     downloadProgress?.totalBytes && downloadProgress.totalBytes > 0
-      ? Math.round((downloadProgress.downloadedBytes / downloadProgress.totalBytes) * 100)
+      ? Math.round(
+          (downloadProgress.downloadedBytes / downloadProgress.totalBytes) * 100
+        )
       : null;
 
   return (
     <div
-      className={`group flex items-center gap-4 px-3.5 py-2.5 rounded-xl transition-colors ${
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenuOpen((o) => !o);
+      }}
+      className={`group flex items-center gap-3.5 px-3 py-2 rounded-xl transition-colors ${
         isCurrent
           ? "bg-[var(--accent-emerald-soft)]"
-          : "hover:bg-[rgba(255,255,255,0.04)]"
+          : "hover:bg-white/[0.045]"
       }`}
     >
       {/* Index / Play button */}
@@ -73,11 +83,13 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         type="button"
         onClick={onPlay}
         aria-label={`Play Surah ${surah.transliteration}`}
-        className="w-8 h-8 flex items-center justify-center shrink-0 rounded-lg cursor-pointer"
+        className="w-7 h-7 flex items-center justify-center shrink-0 rounded-lg cursor-pointer"
       >
         <span
           className={`text-xs tabular-nums group-hover:hidden ${
-            isCurrent ? "text-[var(--accent-emerald)] font-bold" : "text-[var(--text-muted)]"
+            isCurrent
+              ? "text-[var(--accent-emerald)] font-bold"
+              : "text-[var(--text-muted)]"
           }`}
         >
           {isCurrent && isPlaying ? "▶" : index ?? surah.number}
@@ -91,12 +103,24 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         </span>
       </button>
 
+      {/* Optional Reciter Cover Thumbnail (essential in Playlists & Liked) */}
+      {showCover && (
+        <ReciterCover
+          reciterId={track.reciterId}
+          reciterName={track.reciterName}
+          size="xs"
+          rounded="lg"
+        />
+      )}
+
       {/* Surah Title + Subtitle */}
       <div className="min-w-0 flex-1 cursor-pointer" onClick={onPlay}>
         <div className="flex items-center gap-2.5">
           <span
             className={`text-sm font-semibold truncate ${
-              isCurrent ? "text-[var(--accent-emerald)]" : "text-[var(--text-primary)]"
+              isCurrent
+                ? "text-[var(--accent-emerald)]"
+                : "text-[var(--text-primary)]"
             }`}
           >
             {surah.number}. {surah.transliteration}
@@ -106,20 +130,20 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           </span>
         </div>
         <div className="text-xs text-[var(--text-muted)] truncate">
-          {subtitle ?? `${surah.nameEn} · ${surah.ayahCount} Ayahs · ${surah.revelationType}`}
+          {subtitle ??
+            `${surah.nameEn} · ${surah.ayahCount} Ayahs · ${surah.revelationType}`}
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1.5 shrink-0 relative">
-        {/* Download / Downloaded status */}
+      <div className="flex items-center gap-1 shrink-0 relative">
         {isDownloaded ? (
           <button
             type="button"
             onClick={onDeleteDownload}
             title="Downloaded offline (click to remove)"
             aria-label="Downloaded offline"
-            className="p-2 rounded-lg text-[var(--accent-emerald)] hover:bg-[rgba(255,255,255,0.06)] cursor-pointer"
+            className="p-2 rounded-lg text-[var(--accent-emerald)] hover:bg-white/[0.06] cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
           </button>
@@ -137,18 +161,17 @@ export const TrackRow: React.FC<TrackRowProps> = ({
             onClick={onDownload}
             title="Download surah for offline play"
             aria-label={`Download ${surah.transliteration}`}
-            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[rgba(255,255,255,0.06)] opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer"
+            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer"
           >
             <Download className="w-4 h-4" />
           </button>
         )}
 
-        {/* Like */}
         <button
           type="button"
           onClick={onToggleLike}
           aria-label={isLiked ? "Unlike surah" : "Like surah"}
-          className={`p-2 rounded-lg hover:bg-[rgba(255,255,255,0.06)] cursor-pointer ${
+          className={`p-2 rounded-lg hover:bg-white/[0.06] cursor-pointer ${
             isLiked
               ? "text-[var(--accent-emerald)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)] opacity-70 group-hover:opacity-100"
@@ -157,21 +180,21 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
         </button>
 
-        {/* Add to Playlist */}
+        {/* Add to Playlist / Context Menu */}
         <div className="relative">
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             title="Add to playlist"
             aria-label="Add to playlist"
-            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[rgba(255,255,255,0.06)] opacity-70 group-hover:opacity-100 cursor-pointer"
+            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] opacity-70 group-hover:opacity-100 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
           </button>
           {menuOpen && (
             <div
               onMouseLeave={() => setMenuOpen(false)}
-              className="absolute right-0 top-9 w-48 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl z-40"
+              className="absolute right-0 top-9 w-52 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl z-40"
             >
               <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Add to playlist
@@ -182,7 +205,9 @@ export const TrackRow: React.FC<TrackRowProps> = ({
                 </div>
               ) : (
                 playlists.map((pl) => {
-                  const alreadyIn = pl.tracks.some((t) => t.trackKey === track.trackKey);
+                  const alreadyIn = pl.tracks.some(
+                    (t) => t.trackKey === track.trackKey
+                  );
                   return (
                     <button
                       key={pl.id}
@@ -194,7 +219,9 @@ export const TrackRow: React.FC<TrackRowProps> = ({
                       className="w-full px-3 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center justify-between cursor-pointer"
                     >
                       <span className="truncate">{pl.name}</span>
-                      {alreadyIn && <Check className="w-3.5 h-3.5 text-[var(--accent-emerald)]" />}
+                      {alreadyIn && (
+                        <Check className="w-3.5 h-3.5 text-[var(--accent-emerald)]" />
+                      )}
                     </button>
                   );
                 })
@@ -203,14 +230,13 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           )}
         </div>
 
-        {/* Optional Remove from playlist */}
         {onRemoveFromPlaylist && (
           <button
             type="button"
             onClick={onRemoveFromPlaylist}
             title="Remove from playlist"
             aria-label="Remove from playlist"
-            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-[rgba(255,255,255,0.06)] cursor-pointer"
+            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-white/[0.06] cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
           </button>

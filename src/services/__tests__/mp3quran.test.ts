@@ -32,7 +32,7 @@ describe("mp3quran catalog helpers", () => {
     );
   });
 
-  it("merges English and Arabic reciter lists and computes maxSurahs", () => {
+  it("merges English and Arabic reciter lists and deduplicates QuranicAudio qaris", () => {
     const merged = mergeReciterCatalog(
       [
         {
@@ -49,14 +49,51 @@ describe("mp3quran catalog helpers", () => {
             },
           ],
         },
+        {
+          id: 92,
+          name: "Yasser Al-Dosari",
+          letter: "Y",
+          moshaf: [
+            {
+              id: 2,
+              name: "Hafs",
+              server: "https://server11.mp3quran.net/yasser/",
+              surah_total: 114,
+              surah_list: "1,2,3",
+            },
+          ],
+        },
       ],
-      [{ id: 102, name: "ماهر المعيقلي", moshaf: [] }]
+      [
+        { id: 102, name: "ماهر المعيقلي", moshaf: [] },
+        { id: 92, name: "ياسر الدوسري", moshaf: [] },
+      ],
+      [
+        {
+          id: 50,
+          name: "Yasser Al Dosari",
+          arabic_name: "ياسر الدوسري",
+          relative_path: "yasser_ad-dussary/",
+          file_formats: "mp3",
+        },
+        {
+          id: 88,
+          name: "Mostafa Ismaeel",
+          arabic_name: "مصطفى إسماعيل",
+          relative_path: "mostafa_ismaeel/",
+          file_formats: "mp3",
+        },
+      ]
     );
 
-    expect(merged).toHaveLength(1);
+    expect(merged).toHaveLength(3);
     expect(merged[0].nameAr).toBe("ماهر المعيقلي");
     expect(merged[0].maxSurahs).toBe(3);
     expect(isFeaturedReciter(merged[0])).toBe(true);
     expect(makeTrackKey(102, 1, 2)).toBe("102:1:2");
+    expect(merged.some((r) => r.name === "Mostafa Ismaeel")).toBe(true);
+    expect(
+      merged.filter((r) => r.name.toLowerCase().includes("dosari"))
+    ).toHaveLength(1);
   });
 });

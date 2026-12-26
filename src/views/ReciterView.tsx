@@ -16,6 +16,7 @@ import {
   Reciter,
   TrackRef,
 } from "../types";
+import { getReciterPalette, ReciterCover } from "../components/ReciterCover";
 import { TrackRow } from "../components/TrackRow";
 
 interface ReciterViewProps {
@@ -94,6 +95,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
 
   if (!activeMoshaf) return null;
 
+  const palette = getReciterPalette(reciter.id);
   const downloadedCount = tracks.filter((t) =>
     downloadedTrackKeys.has(t.trackKey)
   ).length;
@@ -106,86 +108,99 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
 
   return (
     <div className="pb-16">
-      {/* Artist / Reciter Hero */}
-      <header className="px-6 md:px-8 pt-8 pb-6 bg-gradient-to-b from-[rgba(16,185,129,0.12)] to-transparent border-b border-[var(--border-subtle)] space-y-5">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="font-arabic text-2xl md:text-3xl text-[var(--accent-emerald)]">
+      {/* Artist / Reciter Hero with Ambient Color Bleed */}
+      <header
+        className="relative px-6 pt-7 pb-6 border-b border-[var(--border-subtle)] space-y-5 overflow-hidden"
+        style={{
+          background: `radial-gradient(ellipse 80% 110% at 15% 0%, ${palette.glow} 0%, transparent 72%)`,
+        }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end gap-5">
+          <ReciterCover
+            reciterId={reciter.id}
+            reciterName={reciter.name}
+            reciterNameAr={reciter.nameAr}
+            size="lg"
+            rounded="2xl"
+          />
+
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="font-arabic text-2xl text-[var(--accent-emerald)]">
               {reciter.nameAr}
             </div>
-            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">
+            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[var(--text-primary)] truncate">
               {reciter.name}
             </h1>
-            <p className="text-sm text-[var(--text-secondary)] tabular-nums">
+            <p className="text-xs text-[var(--text-secondary)] tabular-nums">
               {activeMoshaf.surahList.length} Surahs available ·{" "}
               {downloadedCount} downloaded offline
             </p>
-          </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => onPlayQueue(tracks, 0)}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] text-sm font-bold cursor-pointer transition-colors"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              Play All
-            </button>
-
-            {activeBatchCount > 0 ? (
+            <div className="flex items-center gap-2.5 flex-wrap pt-2">
               <button
                 type="button"
-                onClick={onCancelDownloads}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-sm font-semibold text-amber-400 cursor-pointer"
+                onClick={() => onPlayQueue(tracks, 0)}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] text-sm font-bold cursor-pointer transition-colors"
               >
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Downloading ({activeBatchCount} left) · Cancel
+                <Play className="w-4 h-4 fill-current" />
+                Play All
               </button>
-            ) : allDownloaded ? (
+
+              {activeBatchCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={onCancelDownloads}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-sm font-semibold text-amber-400 cursor-pointer"
+                >
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Downloading ({activeBatchCount} left) · Cancel
+                </button>
+              ) : allDownloaded ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onDeleteMoshafDownloads(reciter.id, activeMoshaf.id)
+                  }
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-emerald-soft)] border border-[rgba(16,185,129,0.3)] text-sm font-semibold text-[var(--accent-emerald)] cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  All {tracks.length} Offline
+                  <Trash2 className="w-3.5 h-3.5 ml-1 opacity-75" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onDownloadTracks(
+                      tracks.filter((t) => !downloadedTrackKeys.has(t.trackKey))
+                    )
+                  }
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--text-primary)] cursor-pointer transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  Download All ({tracks.length - downloadedCount})
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() =>
-                  onDeleteMoshafDownloads(reciter.id, activeMoshaf.id)
+                onClick={onToggleFavoriteReciter}
+                aria-label={
+                  isFavoriteReciter
+                    ? "Remove reciter from favorites"
+                    : "Follow reciter"
                 }
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-emerald-soft)] border border-[rgba(16,185,129,0.3)] text-sm font-semibold text-[var(--accent-emerald)] cursor-pointer"
+                className={`p-2.5 rounded-full border transition-colors cursor-pointer ${
+                  isFavoriteReciter
+                    ? "bg-[var(--accent-emerald-soft)] border-[rgba(16,185,129,0.35)] text-[var(--accent-emerald)]"
+                    : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
               >
-                <CheckCircle2 className="w-4 h-4" />
-                All {tracks.length} Offline
-                <Trash2 className="w-3.5 h-3.5 ml-1 opacity-75" />
+                <Heart
+                  className={`w-4 h-4 ${isFavoriteReciter ? "fill-current" : ""}`}
+                />
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() =>
-                  onDownloadTracks(
-                    tracks.filter((t) => !downloadedTrackKeys.has(t.trackKey))
-                  )
-                }
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--text-primary)] cursor-pointer transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                Download All ({tracks.length - downloadedCount})
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onToggleFavoriteReciter}
-              aria-label={
-                isFavoriteReciter
-                  ? "Remove reciter from favorites"
-                  : "Follow reciter"
-              }
-              className={`p-2.5 rounded-full border transition-colors cursor-pointer ${
-                isFavoriteReciter
-                  ? "bg-[var(--accent-emerald-soft)] border-[rgba(16,185,129,0.35)] text-[var(--accent-emerald)]"
-                  : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <Heart
-                className={`w-4 h-4 ${isFavoriteReciter ? "fill-current" : ""}`}
-              />
-            </button>
+            </div>
           </div>
         </div>
 
@@ -211,7 +226,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
       </header>
 
       {/* Surah Filter + List */}
-      <div className="px-6 md:px-8 pt-5 space-y-4">
+      <div className="px-6 pt-5 space-y-4">
         <div className="relative max-w-sm">
           <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input

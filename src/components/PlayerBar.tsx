@@ -2,8 +2,8 @@ import React from "react";
 import {
   CheckCircle2,
   Heart,
-  ListOrdered,
   Loader2,
+  PanelRight,
   Pause,
   Play,
   Repeat,
@@ -17,12 +17,13 @@ import {
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { AudioPlayerState, formatTime } from "../hooks/useAudioPlayer";
 import { TrackRef } from "../types";
+import { ReciterCover } from "./ReciterCover";
 
 interface PlayerBarProps {
   player: AudioPlayerState;
   isCurrentLiked: boolean;
   isCurrentDownloaded: boolean;
-  showQueue: boolean;
+  rightPanelOpen: boolean;
   onTogglePlay: () => void;
   onNext: () => void;
   onPrev: () => void;
@@ -34,7 +35,7 @@ interface PlayerBarProps {
   onCycleRepeat: () => void;
   onToggleLike: (track: TrackRef) => void;
   onOpenReciter: (reciterId: number, moshafId: number) => void;
-  onToggleQueue: () => void;
+  onToggleRightPanel: () => void;
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
@@ -43,7 +44,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   player,
   isCurrentLiked,
   isCurrentDownloaded,
-  showQueue,
+  rightPanelOpen,
   onTogglePlay,
   onNext,
   onPrev,
@@ -55,7 +56,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   onCycleRepeat,
   onToggleLike,
   onOpenReciter,
-  onToggleQueue,
+  onToggleRightPanel,
 }) => {
   const track = player.currentTrack;
   const surah = track ? SURAH_BY_NUMBER.get(track.surahNumber) : null;
@@ -63,23 +64,21 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
     player.duration > 0 ? Math.min(100, (player.currentTime / player.duration) * 100) : 0;
 
   return (
-    <footer className="h-[88px] shrink-0 glass-surface border-t border-[var(--border-subtle)] px-5 flex items-center justify-between gap-4 z-30 select-none">
-      {/* Left: Now Playing Info */}
-      <div className="w-[30%] min-w-[200px] flex items-center gap-3.5">
+    <footer className="h-[84px] shrink-0 px-4 flex items-center justify-between gap-4 z-30 select-none bg-[var(--bg-canvas)]">
+      {/* Left: Now Playing Info with Reciter Cover */}
+      <div className="w-[30%] min-w-[200px] flex items-center gap-3">
         {track && surah ? (
           <>
-            <div className="w-12 h-12 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex flex-col items-center justify-center shrink-0">
-              <span className="text-[11px] font-semibold text-[var(--accent-emerald)] tabular-nums leading-none">
-                {String(surah.number).padStart(3, "0")}
-              </span>
-              <span className="font-arabic text-sm text-[var(--text-primary)] leading-tight mt-0.5">
-                {surah.nameAr}
-              </span>
-            </div>
+            <ReciterCover
+              reciterId={track.reciterId}
+              reciterName={track.reciterName}
+              size="sm"
+              rounded="xl"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                  {surah.transliteration}
+                  {surah.number}. {surah.transliteration}
                 </span>
                 {isCurrentDownloaded && (
                   <span
@@ -151,14 +150,14 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             onClick={onTogglePlay}
             disabled={!track}
             aria-label={player.isPlaying ? "Pause" : "Play"}
-            className="w-10 h-10 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[#04110b] flex items-center justify-center transition-transform active:scale-95 disabled:opacity-40 cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white hover:scale-105 text-[#04110b] flex items-center justify-center transition-transform active:scale-95 disabled:opacity-40 cursor-pointer"
           >
             {player.isBuffering ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : player.isPlaying ? (
-              <Pause className="w-5 h-5 fill-current" />
+              <Pause className="w-4 h-4 fill-current" />
             ) : (
-              <Play className="w-5 h-5 fill-current ml-0.5" />
+              <Play className="w-4 h-4 fill-current ml-0.5" />
             )}
           </button>
 
@@ -204,9 +203,9 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             disabled={!track || player.duration === 0}
             onChange={(e) => onSeek(Number(e.target.value))}
             aria-label="Seek position"
-            className="furqaan-range flex-1 h-1.5 rounded-full"
+            className="furqaan-range flex-1 h-1 rounded-full"
             style={{
-              background: `linear-gradient(to right, var(--accent-emerald) ${progressPct}%, rgba(255,255,255,0.14) ${progressPct}%)`,
+              background: `linear-gradient(to right, var(--accent-emerald) ${progressPct}%, rgba(255,255,255,0.16) ${progressPct}%)`,
             }}
           />
           <span className="text-[11px] text-[var(--text-muted)] tabular-nums w-11">
@@ -221,7 +220,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
         )}
       </div>
 
-      {/* Right: Speed, Queue & Volume */}
+      {/* Right: Speed, Panel Toggle & Volume */}
       <div className="w-[26%] min-w-[190px] flex items-center justify-end gap-3">
         <select
           aria-label="Playback speed"
@@ -238,16 +237,16 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
 
         <button
           type="button"
-          onClick={onToggleQueue}
-          aria-label="Toggle playback queue"
-          aria-pressed={showQueue}
+          onClick={onToggleRightPanel}
+          aria-label="Toggle Now Playing panel"
+          aria-pressed={rightPanelOpen}
           className={`p-2 rounded-lg transition-colors cursor-pointer ${
-            showQueue
+            rightPanelOpen
               ? "bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]"
               : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           }`}
         >
-          <ListOrdered className="w-4 h-4" />
+          <PanelRight className="w-4 h-4" />
         </button>
 
         <div className="flex items-center gap-2 w-28">
@@ -271,7 +270,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             value={player.isMuted ? 0 : player.volume}
             onChange={(e) => onVolumeChange(Number(e.target.value))}
             aria-label="Volume"
-            className="furqaan-range w-full h-1.5 rounded-full"
+            className="furqaan-range w-full h-1 rounded-full"
             style={{
               background: `linear-gradient(to right, var(--text-primary) ${
                 (player.isMuted ? 0 : player.volume) * 100

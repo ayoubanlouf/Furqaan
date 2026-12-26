@@ -164,6 +164,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                   key={track.trackKey}
                   track={track}
                   index={idx + 1}
+                  showCover
                   subtitle={`${track.reciterName} · ${track.moshafName}${
                     surah ? ` · ${surah.nameEn}` : ""
                   }`}

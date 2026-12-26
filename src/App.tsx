@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CreatePlaylistDialog } from "./components/CreatePlaylistDialog";
+import { NowPlayingPanel } from "./components/NowPlayingPanel";
 import { PlayerBar } from "./components/PlayerBar";
-import { QueueDrawer } from "./components/QueueDrawer";
 import { Sidebar } from "./components/Sidebar";
+import { ToastContainer, ToastMessage } from "./components/ToastContainer";
+import { TopBar } from "./components/TopBar";
 import { useAudioPlayer } from "./hooks/useAudioPlayer";
 import { fetchRecitersCatalog } from "./services/mp3quran";
 import {
@@ -49,15 +50,25 @@ export function App() {
 
   const [navStack, setNavStack] = useState<ViewPage[]>([{ kind: "home" }]);
   const [navIndex, setNavIndex] = useState(0);
+  const [globalQuery, setGlobalQuery] = useState("");
   const [offlineMode, setOfflineMode] = useState(false);
-  const [showQueue, setShowQueue] = useState(false);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [downloadProgressMap, setDownloadProgressMap] = useState<
     Map<string, DownloadProgressEvent>
   >(() => new Map());
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const activeView = navStack[navIndex] ?? { kind: "home" };
+
+  const pushToast = useCallback((text: string) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((prev) => [...prev.slice(-2), { id, text }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 2600);
+  }, []);
 
   useEffect(() => {
     if (scrollContainerRef.current) {
@@ -67,6 +78,9 @@ export function App() {
 
   const navigate = useCallback(
     (view: ViewPage) => {
+      if (view.kind !== "search") {
+        setGlobalQuery("");
+      }
       setNavStack((prev) => {
         const sliced = prev.slice(0, navIndex + 1);
         return [...sliced, view];
@@ -163,18 +177,22 @@ export function App() {
     const id = `pl-${Date.now()}`;
     await dbCreatePlaylist(id, name, description);
     await refreshDb();
+    pushToast(`Created playlist "${name}"`);
     navigate({ kind: "playlist", playlistId: id });
   };
 
   const handleDeletePlaylist = async (playlistId: string) => {
     await dbDeletePlaylist(playlistId);
     await refreshDb();
+    pushToast("Playlist deleted");
     navigate({ kind: "library" });
   };
 
   const handleAddToPlaylist = async (playlistId: string, track: TrackRef) => {
     await dbAddTrackToPlaylist(playlistId, track);
     await refreshDb();
+    const pl = dbState.playlists.find((p) => p.id === playlistId);
+    pushToast(`Added to ${pl?.name ?? "playlist"}`);
   };
 
   const handleRemoveFromPlaylist = async (
@@ -183,21 +201,35 @@ export function App() {
   ) => {
     await dbRemoveTrackFromPlaylist(playlistId, trackKey);
     await refreshDb();
+    pushToast("Removed from playlist");
   };
 
   const handleToggleFavoriteReciter = async (reciterId: number) => {
-    await dbToggleFavoriteReciter(reciterId);
+    const nowLiked = await dbToggleFavoriteReciter(reciterId);
     await refreshDb();
+    pushToast(nowLiked ? "Added to Followed Reciters" : "Unfollowed reciter");
   };
 
   const handleToggleFavoriteTrack = async (track: TrackRef) => {
-    await dbToggleFavoriteTrack(track);
+    const nowLiked = await dbToggleFavoriteTrack(track);
     await refreshDb();
+    pushToast(nowLiked ? "Saved to Liked Surahs" : "Removed from Liked Surahs");
+  };
+
+  const handleDownloadTracks = async (tracks: TrackRef[]) => {
+    if (tracks.length === 0) return;
+    pushToast(
+      tracks.length === 1
+        ? "Downloading surah..."
+        : `Queued ${tracks.length} surahs for download`
+    );
+    await downloadTracks(tracks);
   };
 
   const handleDeleteDownload = async (trackKey: string) => {
     await dbDeleteDownload(trackKey);
     await refreshDb();
+    pushToast("Removed offline file");
   };
 
   const handleDeleteMoshafDownloads = async (
@@ -206,12 +238,19 @@ export function App() {
   ) => {
     await dbDeleteMoshafDownloads(reciterId, moshafId);
     await refreshDb();
+    pushToast("Cleared offline recitation");
   };
 
   const currentReciter =
     activeView.kind === "reciter"
       ? reciters.find((r) => r.id === activeView.reciterId) ?? null
       : null;
+
+  const playingReciter = useMemo(() => {
+    const t = player.state.currentTrack;
+    if (!t) return null;
+    return reciters.find((r) => r.id === t.reciterId) ?? null;
+  }, [player.state.currentTrack, reciters]);
 
   const currentPlaylist =
     activeView.kind === "playlist"
@@ -225,48 +264,42 @@ export function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
-      {/* Main Workspace: Sidebar + Content + Optional Queue Drawer */}
-      <div className="flex-1 min-h-0 flex">
+      {/* Custom Frameless Top Navigation & Search Bar */}
+      <TopBar
+        canGoBack={navIndex > 0}
+        canGoForward={navIndex < navStack.length - 1}
+        activeView={activeView}
+        globalQuery={globalQuery}
+        offlineMode={offlineMode}
+        activeDownloadsCount={activeDownloadsCount}
+        rightPanelOpen={rightPanelOpen}
+        onBack={goBack}
+        onForward={goForward}
+        onNavigate={navigate}
+        onGlobalQueryChange={setGlobalQuery}
+        onToggleOfflineMode={() => {
+          setOfflineMode((o) => {
+            pushToast(!o ? "Offline Mode enabled" : "Offline Mode disabled");
+            return !o;
+          });
+        }}
+        onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
+      />
+
+      {/* 3-Column Bento Workspace */}
+      <div className="flex-1 min-h-0 px-2.5 flex gap-2.5">
         <Sidebar
           activeView={activeView}
           onNavigate={navigate}
           playlists={dbState.playlists}
-          activeDownloadsCount={activeDownloadsCount}
-          offlineMode={offlineMode}
-          onToggleOfflineMode={() => setOfflineMode((o) => !o)}
+          favoriteReciters={favoriteReciters}
+          likedTracksCount={dbState.favoriteTracks.length}
+          downloadsCount={dbState.downloads.length}
           onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
         />
 
-        <main className="flex-1 min-w-0 h-full flex flex-col bg-[var(--bg-canvas)]">
-          {/* Top Navigation Bar */}
-          <header className="h-14 shrink-0 px-6 flex items-center justify-between border-b border-[var(--border-subtle)] glass-surface z-20">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={goBack}
-                disabled={navIndex === 0}
-                aria-label="Go back"
-                className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={goForward}
-                disabled={navIndex >= navStack.length - 1}
-                aria-label="Go forward"
-                className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="text-xs text-[var(--text-muted)] tabular-nums">
-              {reciters.length > 0 && `${reciters.length} Reciters · 114 Surahs`}
-            </div>
-          </header>
-
-          {/* Scrollable View Body */}
+        {/* Center Main Bento Panel */}
+        <main className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden">
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
             {activeView.kind === "home" && (
               <HomeView
@@ -289,6 +322,7 @@ export function App() {
             {activeView.kind === "search" && (
               <SearchView
                 reciters={reciters}
+                query={globalQuery}
                 onOpenReciter={(reciterId) =>
                   navigate({ kind: "reciter", reciterId })
                 }
@@ -312,7 +346,7 @@ export function App() {
                 }
                 onPlayQueue={(q, idx) => player.playQueue(q, idx)}
                 onToggleFavoriteTrack={handleToggleFavoriteTrack}
-                onDownloadTracks={downloadTracks}
+                onDownloadTracks={handleDownloadTracks}
                 onDeleteDownload={handleDeleteDownload}
                 onDeleteMoshafDownloads={handleDeleteMoshafDownloads}
                 onCancelDownloads={cancelAllDownloads}
@@ -330,7 +364,7 @@ export function App() {
                 currentTrackKey={player.state.currentTrack?.trackKey ?? null}
                 isPlaying={player.state.isPlaying}
                 onPlayQueue={(q, idx) => player.playQueue(q, idx)}
-                onDownloadTracks={downloadTracks}
+                onDownloadTracks={handleDownloadTracks}
                 onDeleteDownload={handleDeleteDownload}
                 onToggleFavoriteTrack={handleToggleFavoriteTrack}
                 onAddToPlaylist={handleAddToPlaylist}
@@ -357,7 +391,7 @@ export function App() {
                   navigate({ kind: "reciter", reciterId })
                 }
                 onPlayQueue={(q, idx) => player.playQueue(q, idx)}
-                onDownloadTracks={downloadTracks}
+                onDownloadTracks={handleDownloadTracks}
                 onDeleteDownload={handleDeleteDownload}
                 onToggleFavoriteTrack={handleToggleFavoriteTrack}
                 onAddToPlaylist={handleAddToPlaylist}
@@ -381,11 +415,35 @@ export function App() {
           </div>
         </main>
 
-        <QueueDrawer
-          open={showQueue}
+        {/* Right "Now Playing" Panel */}
+        <NowPlayingPanel
+          open={rightPanelOpen}
+          currentTrack={player.state.currentTrack}
+          reciter={playingReciter}
           queue={player.state.queue}
           queueIndex={player.state.queueIndex}
-          onClose={() => setShowQueue(false)}
+          isLiked={
+            player.state.currentTrack
+              ? favoriteTrackKeys.has(player.state.currentTrack.trackKey)
+              : false
+          }
+          isDownloaded={
+            player.state.currentTrack
+              ? downloadedTrackKeys.has(player.state.currentTrack.trackKey)
+              : false
+          }
+          isFavoriteReciter={
+            player.state.currentTrack
+              ? favoriteReciterSet.has(player.state.currentTrack.reciterId)
+              : false
+          }
+          onClose={() => setRightPanelOpen(false)}
+          onToggleLike={handleToggleFavoriteTrack}
+          onDownloadTrack={(t) => handleDownloadTracks([t])}
+          onToggleFavoriteReciter={handleToggleFavoriteReciter}
+          onOpenReciter={(reciterId, moshafId) =>
+            navigate({ kind: "reciter", reciterId, moshafId })
+          }
           onPlayAt={(idx) => player.playQueue(player.state.queue, idx)}
         />
       </div>
@@ -403,7 +461,7 @@ export function App() {
             ? downloadedTrackKeys.has(player.state.currentTrack.trackKey)
             : false
         }
-        showQueue={showQueue}
+        rightPanelOpen={rightPanelOpen}
         onTogglePlay={player.togglePlayPause}
         onNext={player.playNext}
         onPrev={player.playPrev}
@@ -417,7 +475,7 @@ export function App() {
         onOpenReciter={(reciterId, moshafId) =>
           navigate({ kind: "reciter", reciterId, moshafId })
         }
-        onToggleQueue={() => setShowQueue((q) => !q)}
+        onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
       />
 
       <CreatePlaylistDialog
@@ -425,6 +483,8 @@ export function App() {
         onClose={() => setCreatePlaylistOpen(false)}
         onCreate={handleCreatePlaylist}
       />
+
+      <ToastContainer toasts={toasts} />
     </div>
   );
 }
