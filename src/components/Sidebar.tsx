@@ -1,7 +1,10 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Download, Heart, Library, Plus } from "lucide-react";
-import { Playlist, Reciter, ViewPage } from "../types";
+import { Download, Heart, Library, Pin, Play, Plus } from "lucide-react";
+import { SURAH_BY_NUMBER } from "../data/surahs";
+import { toTrackRef } from "../services/mp3quran";
+import { Playlist, Reciter, TrackRef, ViewPage } from "../types";
+import { ContextMenuTarget } from "./ContextMenu";
 import { PlaylistMosaicCover, ReciterCover } from "./ReciterCover";
 
 interface SidebarProps {
@@ -10,9 +13,12 @@ interface SidebarProps {
   onNavigate: (view: ViewPage) => void;
   playlists: Playlist[];
   favoriteReciters: Reciter[];
-  likedTracksCount: number;
+  favoriteTracks: TrackRef[];
   downloadsCount: number;
+  pinnedKeys: Set<string>;
   onOpenCreatePlaylist: () => void;
+  onPlayQueue: (queue: TrackRef[], startIndex: number) => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -21,11 +27,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   playlists,
   favoriteReciters,
-  likedTracksCount,
+  favoriteTracks,
   downloadsCount,
+  pinnedKeys,
   onOpenCreatePlaylist,
+  onPlayQueue,
+  onOpenContextMenu,
 }) => {
-  const [filter, setFilter] = useState<"all" | "playlists" | "reciters">("all");
+  const [filter, setFilter] = useState<"all" | "playlists" | "surahs">("all");
+
+  // Combine playlists & followed reciters (premade playlists), sorted with pinned items on top
+  const sortedCollections = useMemo(() => {
+    const items: (
+      | { kind: "playlist"; key: string; pinned: boolean; playlist: Playlist }
+      | { kind: "reciter"; key: string; pinned: boolean; reciter: Reciter }
+    )[] = [
+      ...playlists.map((pl) => ({
+        kind: "playlist" as const,
+        key: `pl:${pl.id}`,
+        pinned: pinnedKeys.has(`pl:${pl.id}`),
+        playlist: pl,
+      })),
+      ...favoriteReciters.map((r) => ({
+        kind: "reciter" as const,
+        key: `rec:${r.id}`,
+        pinned: pinnedKeys.has(`rec:${r.id}`),
+        reciter: r,
+      })),
+    ];
+    return items.sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  }, [favoriteReciters, pinnedKeys, playlists]);
 
   return (
     <aside
@@ -40,7 +71,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-4 pt-4 pb-3 flex items-center justify-between">
         <button
           type="button"
-          onClick={() => onNavigate({ kind: "library" })}
+          onClick={() => onNavigate({ kind: "library", tab: "playlists" })}
           className="flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
         >
           <Library className="w-5 h-5" />
@@ -59,13 +90,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      {/* Library Filter Chips */}
+      {/* Library Filter Chips: All | Playlists | Surahs */}
       <div className="px-4 pb-3 flex items-center gap-1.5">
         {(
           [
             { id: "all", label: "All" },
             { id: "playlists", label: "Playlists" },
-            { id: "reciters", label: "Reciters" },
+            { id: "surahs", label: "Surahs" },
           ] as const
         ).map((chip) => (
           <button
@@ -74,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => setFilter(chip.id)}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               filter === chip.id
-                ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
+                ? "bg-[var(--accent-emerald)] text-[var(--accent-contrast)]"
                 : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -85,33 +116,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Scrollable Library Items */}
       <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-1">
-        {/* Pinned: Liked Surahs */}
-        {filter !== "reciters" && (
-          <button
-            type="button"
-            onClick={() => onNavigate({ kind: "library" })}
-            className={`w-full flex items-center gap-3 p-2 rounded-xl transition-colors cursor-pointer ${
-              activeView.kind === "library"
-                ? "bg-[var(--bg-hover)]"
-                : "hover:bg-white/[0.04]"
-            }`}
-          >
-            <div className="w-11 h-11 rounded-xl bg-[var(--accent-emerald-soft)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
-              <Heart className="w-4 h-4 text-[var(--accent-emerald)] fill-current" />
+        {/* Pinned: Liked Surahs (opens directly to Liked Surahs tab!) */}
+        <button
+          type="button"
+          onClick={() => onNavigate({ kind: "library", tab: "liked" })}
+          className={`group w-full flex items-center gap-3 p-2 rounded-xl transition-colors cursor-pointer ${
+            activeView.kind === "library" && activeView.tab === "liked"
+              ? "bg-[var(--accent-emerald-soft)]"
+              : "hover:bg-white/[0.04]"
+          }`}
+        >
+          <div className="relative w-11 h-11 rounded-xl bg-[var(--accent-emerald-soft)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+            <Heart className="w-4 h-4 text-[var(--accent-emerald)] fill-current group-hover:opacity-0 transition-opacity" />
+            {favoriteTracks.length > 0 && (
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPlayQueue(favoriteTracks, 0);
+                }}
+                className="absolute inset-0 rounded-xl bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <Play className="w-4 h-4 fill-current ml-0.5" />
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 text-left">
+            <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+              Liked Surahs
             </div>
-            <div className="min-w-0 text-left">
-              <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                Liked Surahs
-              </div>
-              <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                {likedTracksCount} {likedTracksCount === 1 ? "surah" : "surahs"}
-              </div>
+            <div className="text-xs text-[var(--text-muted)] tabular-nums">
+              {favoriteTracks.length}{" "}
+              {favoriteTracks.length === 1 ? "surah" : "surahs"}
             </div>
-          </button>
-        )}
+          </div>
+        </button>
 
-        {/* Pinned: Offline Downloads */}
-        {filter !== "reciters" && (
+        {/* Pinned: Offline Library */}
+        {filter === "all" && (
           <button
             type="button"
             onClick={() => onNavigate({ kind: "downloads" })}
@@ -135,85 +176,183 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
 
-        {/* User Playlists */}
-        <AnimatePresence initial={false}>
-        {filter !== "reciters" &&
-          playlists.map((pl) => {
-            const isActive =
-              activeView.kind === "playlist" && activeView.playlistId === pl.id;
-            return (
-              <motion.button
-                key={pl.id}
-                layout
-                initial={{ opacity: 0, x: -14 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -14 }}
-                transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                type="button"
-                onClick={() =>
-                  onNavigate({ kind: "playlist", playlistId: pl.id })
-                }
-                className={`w-full flex items-center gap-3 p-2 rounded-xl border transition-colors cursor-pointer ${
-                  isActive
-                    ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/30"
-                    : "border-transparent hover:bg-white/[0.04]"
-                }`}
-              >
-                <PlaylistMosaicCover tracks={pl.tracks} sizeClass="w-11 h-11 rounded-xl" />
-                <div className="min-w-0 flex-1 text-left">
-                  <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                    {pl.name}
-                  </div>
-                  <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                    Playlist · {pl.tracks.length}
-                  </div>
-                </div>
-              </motion.button>
-            );
-          })}
-        </AnimatePresence>
+        {/* Playlists & Followed Reciters (All / Playlists filter) */}
+        {filter !== "surahs" && (
+          <AnimatePresence initial={false}>
+            {sortedCollections.map((item) => {
+              if (item.kind === "playlist") {
+                const pl = item.playlist;
+                const isActive =
+                  activeView.kind === "playlist" &&
+                  activeView.playlistId === pl.id;
+                return (
+                  <motion.button
+                    key={item.key}
+                    layout
+                    initial={{ opacity: 0, x: -14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                    type="button"
+                    onClick={() =>
+                      onNavigate({ kind: "playlist", playlistId: pl.id })
+                    }
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onOpenContextMenu(e.clientX, e.clientY, {
+                        kind: "playlist",
+                        playlist: pl,
+                      });
+                    }}
+                    className={`group w-full flex items-center gap-3 p-2 rounded-xl border transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/30"
+                        : "border-transparent hover:bg-white/[0.04]"
+                    }`}
+                  >
+                    <div className="relative shrink-0">
+                      <PlaylistMosaicCover
+                        tracks={pl.tracks}
+                        sizeClass="w-11 h-11 rounded-xl"
+                      />
+                      {pl.tracks.length > 0 && (
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onPlayQueue(pl.tracks, 0);
+                          }}
+                          className="absolute inset-0 rounded-xl bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Play className="w-4 h-4 fill-current ml-0.5" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 text-left">
+                      <div className="flex items-center gap-1.5">
+                        {item.pinned && (
+                          <Pin className="w-3 h-3 text-[var(--accent-emerald)] shrink-0" />
+                        )}
+                        <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                          {pl.name}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] tabular-nums">
+                        Playlist · {pl.tracks.length}
+                      </div>
+                    </div>
+                  </motion.button>
+                );
+              }
 
-        {/* Followed Reciters */}
-        <AnimatePresence initial={false}>
-        {filter !== "playlists" &&
-          favoriteReciters.map((r) => {
-            const isActive =
-              activeView.kind === "reciter" && activeView.reciterId === r.id;
+              const r = item.reciter;
+              const isActive =
+                activeView.kind === "reciter" && activeView.reciterId === r.id;
+              const primary = r.moshaf[0];
+              return (
+                <motion.button
+                  key={item.key}
+                  layout
+                  initial={{ opacity: 0, x: -14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -14 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                  type="button"
+                  onClick={() => onNavigate({ kind: "reciter", reciterId: r.id })}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onOpenContextMenu(e.clientX, e.clientY, {
+                      kind: "reciter",
+                      reciter: r,
+                    });
+                  }}
+                  className={`group w-full flex items-center gap-3 p-2 rounded-xl border transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/30"
+                      : "border-transparent hover:bg-white/[0.04]"
+                  }`}
+                >
+                  <div className="relative shrink-0">
+                    <ReciterCover
+                      reciterId={r.id}
+                      reciterName={r.name}
+                      reciterNameAr={r.nameAr}
+                      size="sm"
+                      rounded="full"
+                    />
+                    {primary && (
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPlayQueue(
+                            primary.surahList.map((s) =>
+                              toTrackRef(r, primary, s)
+                            ),
+                            0
+                          );
+                        }}
+                        className="absolute inset-0 rounded-full bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Play className="w-4 h-4 fill-current ml-0.5" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 text-left">
+                    <div className="flex items-center gap-1.5">
+                      {item.pinned && (
+                        <Pin className="w-3 h-3 text-[var(--accent-emerald)] shrink-0" />
+                      )}
+                      <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                        {r.name}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)]">
+                      Reciter · {r.maxSurahs} Surahs
+                    </div>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </AnimatePresence>
+        )}
+
+        {/* Surahs filter: Liked Surahs quick list */}
+        {filter === "surahs" &&
+          favoriteTracks.map((t) => {
+            const s = SURAH_BY_NUMBER.get(t.surahNumber);
             return (
-              <motion.button
-                key={r.id}
-                layout
-                initial={{ opacity: 0, x: -14 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -14 }}
-                transition={{ type: "spring", stiffness: 380, damping: 28 }}
+              <button
+                key={t.trackKey}
                 type="button"
-                onClick={() => onNavigate({ kind: "reciter", reciterId: r.id })}
-                className={`w-full flex items-center gap-3 p-2 rounded-xl border transition-colors cursor-pointer ${
-                  isActive
-                    ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/30"
-                    : "border-transparent hover:bg-white/[0.04]"
-                }`}
+                onClick={() => onPlayQueue([t], 0)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpenContextMenu(e.clientX, e.clientY, {
+                    kind: "track",
+                    track: t,
+                  });
+                }}
+                className="group w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.04] transition-colors cursor-pointer text-left"
               >
                 <ReciterCover
-                  reciterId={r.id}
-                  reciterName={r.name}
-                  reciterNameAr={r.nameAr}
+                  reciterId={t.reciterId}
+                  reciterName={t.reciterName}
                   size="sm"
-                  rounded="full"
+                  rounded="xl"
                 />
-                <div className="min-w-0 flex-1 text-left">
+                <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                    {r.name}
+                    {s?.number}. {s?.transliteration}
                   </div>
-                  <div className="text-xs text-[var(--text-muted)]">
-                    Reciter · {r.maxSurahs} Surahs
+                  <div className="text-xs text-[var(--text-muted)] truncate">
+                    {t.reciterName}
                   </div>
                 </div>
-              </motion.button>
+              </button>
             );
           })}
-        </AnimatePresence>
       </div>
     </aside>
   );

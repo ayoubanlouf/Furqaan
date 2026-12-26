@@ -1,6 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
 import {
-  Check,
   CheckCircle2,
   Download,
   Heart,
@@ -11,7 +10,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
-import { DownloadProgressEvent, Playlist, TrackRef } from "../types";
+import { DownloadProgressEvent, TrackRef } from "../types";
+import { ContextMenuTarget } from "./ContextMenu";
 import { ReciterCover } from "./ReciterCover";
 
 interface TrackRowProps {
@@ -24,12 +24,11 @@ interface TrackRowProps {
   isLiked: boolean;
   isDownloaded: boolean;
   downloadProgress?: DownloadProgressEvent;
-  playlists: Playlist[];
   onPlay: () => void;
   onToggleLike: () => void;
   onDownload: () => void;
   onDeleteDownload?: () => void;
-  onAddToPlaylist: (playlistId: string) => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
   onRemoveFromPlaylist?: () => void;
 }
 
@@ -43,15 +42,13 @@ export const TrackRow: React.FC<TrackRowProps> = ({
   isLiked,
   isDownloaded,
   downloadProgress,
-  playlists,
   onPlay,
   onToggleLike,
   onDownload,
   onDeleteDownload,
-  onAddToPlaylist,
+  onOpenContextMenu,
   onRemoveFromPlaylist,
 }) => {
-  const [menuOpen, setMenuOpen] = useState(false);
   const surah = SURAH_BY_NUMBER.get(track.surahNumber);
   if (!surah) return null;
 
@@ -70,7 +67,8 @@ export const TrackRow: React.FC<TrackRowProps> = ({
     <div
       onContextMenu={(e) => {
         e.preventDefault();
-        setMenuOpen((o) => !o);
+        e.stopPropagation();
+        onOpenContextMenu(e.clientX, e.clientY, { kind: "track", track });
       }}
       className={`group flex items-center gap-3.5 px-3 py-2 rounded-xl transition-colors ${
         isCurrent
@@ -111,7 +109,6 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         </span>
       </button>
 
-      {/* Optional Reciter Cover Thumbnail (essential in Playlists & Liked) */}
       {showCover && (
         <ReciterCover
           reciterId={track.reciterId}
@@ -121,7 +118,6 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         />
       )}
 
-      {/* Surah Title + Subtitle */}
       <div className="min-w-0 flex-1 cursor-pointer" onClick={onPlay}>
         <div className="flex items-center gap-2.5">
           <span
@@ -143,8 +139,7 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-1 shrink-0 relative">
+      <div className="flex items-center gap-1 shrink-0">
         {isDownloaded ? (
           <button
             type="button"
@@ -188,55 +183,21 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
         </button>
 
-        {/* Add to Playlist / Context Menu */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            title="Add to playlist"
-            aria-label="Add to playlist"
-            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] opacity-70 group-hover:opacity-100 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-          {menuOpen && (
-            <div
-              onMouseLeave={() => setMenuOpen(false)}
-              className="absolute right-0 top-9 w-52 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl z-40"
-            >
-              <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Add to playlist
-              </div>
-              {playlists.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-[var(--text-muted)]">
-                  Create a playlist first
-                </div>
-              ) : (
-                playlists.map((pl) => {
-                  const alreadyIn = pl.tracks.some(
-                    (t) => t.trackKey === track.trackKey
-                  );
-                  return (
-                    <button
-                      key={pl.id}
-                      type="button"
-                      onClick={() => {
-                        onAddToPlaylist(pl.id);
-                        setMenuOpen(false);
-                      }}
-                      className="w-full px-3 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center justify-between cursor-pointer"
-                    >
-                      <span className="truncate">{pl.name}</span>
-                      {alreadyIn && (
-                        <Check className="w-3.5 h-3.5 text-[var(--accent-emerald)]" />
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            onOpenContextMenu(rect.right - 220, rect.bottom + 6, {
+              kind: "track",
+              track,
+            });
+          }}
+          title="More options & playlists"
+          aria-label="More options and playlists"
+          className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] opacity-70 group-hover:opacity-100 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
 
         {onRemoveFromPlaylist && (
           <button

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
+import {
+  ContextMenu,
+  ContextMenuState,
+  ContextMenuTarget,
+} from "./components/ContextMenu";
 import { CreatePlaylistDialog } from "./components/CreatePlaylistDialog";
 import { NowPlayingPanel } from "./components/NowPlayingPanel";
 import { PlayerBar } from "./components/PlayerBar";
@@ -43,6 +48,7 @@ import { SearchView } from "./views/SearchView";
 
 const SYSTEM_SETTINGS_KEY = "furqaan_system_settings_v1";
 const PANEL_WIDTHS_KEY = "furqaan_panel_widths_v1";
+const PINNED_KEY = "furqaan_pinned_v1";
 
 function loadSystemSettings(): SystemSettings {
   try {
@@ -76,6 +82,16 @@ function loadPanelWidths(): { left: number; right: number } {
   return { left: 260, right: 310 };
 }
 
+function loadPinnedKeys(): string[] {
+  try {
+    const raw = localStorage.getItem(PINNED_KEY);
+    if (raw) return JSON.parse(raw) as string[];
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
 export function App() {
   const [reciters, setReciters] = useState<Reciter[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -99,12 +115,14 @@ export function App() {
     () => typeof window === "undefined" || window.innerWidth >= 1100
   );
   const [panelWidths, setPanelWidths] = useState(loadPanelWidths);
+  const [pinnedList, setPinnedList] = useState<string[]>(loadPinnedKeys);
   const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeConfig>(() => loadSavedTheme());
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(
     loadSystemSettings
   );
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -114,6 +132,7 @@ export function App() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const activeView = navStack[navIndex] ?? { kind: "home" };
+  const pinnedKeys = useMemo(() => new Set(pinnedList), [pinnedList]);
 
   const pushToast = useCallback((text: string) => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -127,7 +146,6 @@ export function App() {
     applyTheme(theme);
   }, [theme]);
 
-  // Sync system settings (autostart + close-to-tray) with Rust on boot & change
   useEffect(() => {
     try {
       localStorage.setItem(SYSTEM_SETTINGS_KEY, JSON.stringify(systemSettings));
@@ -138,7 +156,6 @@ export function App() {
     setMinimizeToTray(systemSettings.minimizeToTray);
   }, [systemSettings]);
 
-  // Persist panel widths
   useEffect(() => {
     try {
       localStorage.setItem(PANEL_WIDTHS_KEY, JSON.stringify(panelWidths));
@@ -147,7 +164,14 @@ export function App() {
     }
   }, [panelWidths]);
 
-  // Auto-collapse right panel when window gets narrow
+  useEffect(() => {
+    try {
+      localStorage.setItem(PINNED_KEY, JSON.stringify(pinnedList));
+    } catch {
+      // ignore
+    }
+  }, [pinnedList]);
+
   useEffect(() => {
     const onResize = () => {
       if (window.innerWidth < 1100) {
@@ -203,7 +227,6 @@ export function App() {
     [pushToast]
   );
 
-  // Silent startup update check
   useEffect(() => {
     handleCheckForUpdates(true);
   }, [handleCheckForUpdates]);
@@ -333,6 +356,24 @@ export function App() {
     return count;
   }, [downloadProgressMap]);
 
+  const handleOpenContextMenu = useCallback(
+    (x: number, y: number, target: ContextMenuTarget) => {
+      setContextMenu({ x, y, target });
+    },
+    []
+  );
+
+  const handleTogglePin = useCallback(
+    (pinKey: string) => {
+      setPinnedList((prev) => {
+        const exists = prev.includes(pinKey);
+        pushToast(exists ? "Unpinned from top" : "Pinned to top");
+        return exists ? prev.filter((k) => k !== pinKey) : [pinKey, ...prev];
+      });
+    },
+    [pushToast]
+  );
+
   const handleCreatePlaylist = async (name: string, description: string) => {
     const id = `pl-${Date.now()}`;
     await dbCreatePlaylist(id, name, description);
@@ -345,7 +386,7 @@ export function App() {
     await dbDeletePlaylist(playlistId);
     await refreshDb();
     pushToast("Playlist deleted");
-    navigate({ kind: "library" });
+    navigate({ kind: "library", tab: "playlists" });
   };
 
   const handleAddToPlaylist = async (playlistId: string, track: TrackRef) => {
@@ -353,6 +394,28 @@ export function App() {
     await refreshDb();
     const pl = dbState.playlists.find((p) => p.id === playlistId);
     pushToast(`Added to ${pl?.name ?? "playlist"}`);
+  };
+
+  const handleMergeTracksToPlaylist = async (
+    playlistId: string,
+    tracks: TrackRef[]
+  ) => {
+    const pl = dbState.playlists.find((p) => p.id === playlistId);
+    const existing = new Set(pl?.tracks.map((t) => t.trackKey) ?? []);
+    let added = 0;
+    for (const t of tracks) {
+      if (!existing.has(t.trackKey)) {
+        await dbAddTrackToPlaylist(playlistId, t);
+        existing.add(t.trackKey);
+        added++;
+      }
+    }
+    await refreshDb();
+    pushToast(
+      added > 0
+        ? `Added ${added} new surah(s) to ${pl?.name ?? "playlist"}`
+        : `All surahs already in ${pl?.name ?? "playlist"}`
+    );
   };
 
   const handleRemoveFromPlaylist = async (
@@ -453,8 +516,22 @@ export function App() {
   );
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
-      {/* Custom Frameless Top Navigation & Search Bar */}
+    <div
+      onContextMenu={(e) => {
+        const el = e.target as HTMLElement | null;
+        if (
+          el &&
+          (el.tagName === "INPUT" ||
+            el.tagName === "TEXTAREA" ||
+            el.isContentEditable)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setContextMenu(null);
+      }}
+      className="h-screen w-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden"
+    >
       <TopBar
         canGoBack={navIndex > 0}
         canGoForward={navIndex < navStack.length - 1}
@@ -480,12 +557,14 @@ export function App() {
           onNavigate={navigate}
           playlists={dbState.playlists}
           favoriteReciters={favoriteReciters}
-          likedTracksCount={dbState.favoriteTracks.length}
+          favoriteTracks={dbState.favoriteTracks}
           downloadsCount={dbState.downloads.length}
+          pinnedKeys={pinnedKeys}
           onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
+          onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+          onOpenContextMenu={handleOpenContextMenu}
         />
 
-        {/* Left Resize Handle */}
         <div
           role="separator"
           aria-orientation="vertical"
@@ -496,7 +575,6 @@ export function App() {
           <div className="w-[2px] h-12 rounded-full bg-transparent group-hover:bg-[var(--accent-emerald)]/60 transition-colors" />
         </div>
 
-        {/* Center Main Bento Panel */}
         <main className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden">
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
             <motion.div
@@ -505,6 +583,8 @@ export function App() {
                   ? activeView.reciterId
                   : activeView.kind === "playlist"
                   ? activeView.playlistId
+                  : activeView.kind === "library"
+                  ? activeView.tab ?? "playlists"
                   : ""
               }`}
               initial={{ opacity: 0, y: 6 }}
@@ -551,36 +631,38 @@ export function App() {
                   favoriteTrackKeys={favoriteTrackKeys}
                   downloadedTrackKeys={downloadedTrackKeys}
                   downloadProgressMap={downloadProgressMap}
-                  playlists={dbState.playlists}
+                  history={dbState.history}
                   currentTrackKey={player.state.currentTrack?.trackKey ?? null}
                   isPlaying={player.state.isPlaying}
                   onToggleFavoriteReciter={() =>
                     handleToggleFavoriteReciter(currentReciter.id)
                   }
-                  onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+                  onPlayQueue={(q, idx, secs) => player.playQueue(q, idx, secs)}
+                  onTogglePlayPause={player.togglePlayPause}
                   onToggleFavoriteTrack={handleToggleFavoriteTrack}
                   onDownloadTracks={handleDownloadTracks}
                   onDeleteDownload={handleDeleteDownload}
                   onDeleteMoshafDownloads={handleDeleteMoshafDownloads}
                   onCancelDownloads={cancelAllDownloads}
-                  onAddToPlaylist={handleAddToPlaylist}
+                  onOpenContextMenu={handleOpenContextMenu}
                 />
               )}
 
               {activeView.kind === "playlist" && currentPlaylist && (
                 <PlaylistView
                   playlist={currentPlaylist}
-                  playlists={dbState.playlists}
                   favoriteTrackKeys={favoriteTrackKeys}
                   downloadedTrackKeys={downloadedTrackKeys}
                   downloadProgressMap={downloadProgressMap}
+                  history={dbState.history}
                   currentTrackKey={player.state.currentTrack?.trackKey ?? null}
                   isPlaying={player.state.isPlaying}
-                  onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+                  onPlayQueue={(q, idx, secs) => player.playQueue(q, idx, secs)}
+                  onTogglePlayPause={player.togglePlayPause}
                   onDownloadTracks={handleDownloadTracks}
                   onDeleteDownload={handleDeleteDownload}
                   onToggleFavoriteTrack={handleToggleFavoriteTrack}
-                  onAddToPlaylist={handleAddToPlaylist}
+                  onOpenContextMenu={handleOpenContextMenu}
                   onRemoveFromPlaylist={handleRemoveFromPlaylist}
                   onDeletePlaylist={handleDeletePlaylist}
                 />
@@ -588,6 +670,7 @@ export function App() {
 
               {activeView.kind === "library" && (
                 <LibraryView
+                  initialTab={activeView.tab}
                   playlists={dbState.playlists}
                   favoriteReciters={favoriteReciters}
                   favoriteTracks={dbState.favoriteTracks}
@@ -607,7 +690,7 @@ export function App() {
                   onDownloadTracks={handleDownloadTracks}
                   onDeleteDownload={handleDeleteDownload}
                   onToggleFavoriteTrack={handleToggleFavoriteTrack}
-                  onAddToPlaylist={handleAddToPlaylist}
+                  onOpenContextMenu={handleOpenContextMenu}
                 />
               )}
 
@@ -629,7 +712,6 @@ export function App() {
           </div>
         </main>
 
-        {/* Right Resize Handle */}
         {rightPanelOpen && (
           <div
             role="separator"
@@ -642,7 +724,6 @@ export function App() {
           </div>
         )}
 
-        {/* Right "Now Playing" Panel */}
         <NowPlayingPanel
           open={rightPanelOpen}
           width={panelWidths.right}
@@ -673,10 +754,15 @@ export function App() {
             navigate({ kind: "reciter", reciterId, moshafId })
           }
           onPlayAt={(idx) => player.playQueue(player.state.queue, idx)}
+          onMoveQueueItem={player.moveQueueItem}
+          onRemoveQueueItem={player.removeQueueItem}
+          onClearQueue={() => {
+            player.clearQueue();
+            pushToast("Cleared upcoming queue");
+          }}
         />
       </div>
 
-      {/* Persistent Bottom Player */}
       <PlayerBar
         player={player.state}
         isCurrentLiked={
@@ -704,6 +790,7 @@ export function App() {
           navigate({ kind: "reciter", reciterId, moshafId })
         }
         onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
+        onOpenContextMenu={handleOpenContextMenu}
       />
 
       <CreatePlaylistDialog
@@ -727,6 +814,38 @@ export function App() {
         onCheckForUpdates={() => handleCheckForUpdates(false)}
         onOpenDownloads={() => navigate({ kind: "downloads" })}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <ContextMenu
+        menu={contextMenu}
+        playlists={dbState.playlists}
+        favoriteTrackKeys={favoriteTrackKeys}
+        downloadedTrackKeys={downloadedTrackKeys}
+        pinnedKeys={pinnedKeys}
+        onClose={() => setContextMenu(null)}
+        onPlayTrack={(t) => player.playQueue([t], 0)}
+        onPlayNext={(t) => {
+          player.insertPlayNext(t);
+          pushToast("Added to play next");
+        }}
+        onAddToQueue={(t) => {
+          player.enqueueTrack(t);
+          pushToast("Added to queue");
+        }}
+        onToggleLikeTrack={handleToggleFavoriteTrack}
+        onDownloadTrack={(t) => handleDownloadTracks([t])}
+        onDeleteDownload={handleDeleteDownload}
+        onAddTrackToPlaylist={handleAddToPlaylist}
+        onOpenReciter={(reciterId, moshafId) =>
+          navigate({ kind: "reciter", reciterId, moshafId })
+        }
+        onPlayPlaylist={(tracks) => {
+          if (tracks.length > 0) player.playQueue(tracks, 0);
+        }}
+        onMergeTracksToPlaylist={handleMergeTracksToPlaylist}
+        onTogglePin={handleTogglePin}
+        onDeletePlaylist={handleDeletePlaylist}
+        onUnfollowReciter={handleToggleFavoriteReciter}
       />
 
       <ToastContainer toasts={toasts} />

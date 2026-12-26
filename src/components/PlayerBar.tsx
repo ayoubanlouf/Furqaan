@@ -1,11 +1,14 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Check,
   CheckCircle2,
+  ChevronDown,
   Heart,
   Loader2,
   PanelRight,
   Pause,
   Play,
+  Plus,
   Repeat,
   Repeat1,
   Shuffle,
@@ -17,6 +20,7 @@ import {
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { AudioPlayerState, formatTime } from "../hooks/useAudioPlayer";
 import { TrackRef } from "../types";
+import { ContextMenuTarget } from "./ContextMenu";
 import { ReciterCover } from "./ReciterCover";
 
 interface PlayerBarProps {
@@ -36,6 +40,7 @@ interface PlayerBarProps {
   onToggleLike: (track: TrackRef) => void;
   onOpenReciter: (reciterId: number, moshafId: number) => void;
   onToggleRightPanel: () => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
@@ -57,11 +62,25 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   onToggleLike,
   onOpenReciter,
   onToggleRightPanel,
+  onOpenContextMenu,
 }) => {
+  const [speedOpen, setSpeedOpen] = useState(false);
+  const speedRef = useRef<HTMLDivElement | null>(null);
   const track = player.currentTrack;
   const surah = track ? SURAH_BY_NUMBER.get(track.surahNumber) : null;
   const progressPct =
     player.duration > 0 ? Math.min(100, (player.currentTime / player.duration) * 100) : 0;
+
+  useEffect(() => {
+    if (!speedOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (speedRef.current && !speedRef.current.contains(e.target as Node)) {
+        setSpeedOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [speedOpen]);
 
   return (
     <footer
@@ -71,8 +90,16 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           "radial-gradient(ellipse 40% 100% at 50% 100%, var(--accent-emerald-glow-soft) 0%, transparent 75%)",
       }}
     >
-      {/* Left: Now Playing Info with Reciter Cover */}
-      <div className="w-[30%] min-w-[200px] flex items-center gap-3 overflow-hidden">
+      {/* Left: Now Playing Info (right-clickable + '+' add to playlist) */}
+      <div
+        onContextMenu={(e) => {
+          if (!track) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onOpenContextMenu(e.clientX, e.clientY, { kind: "track", track });
+        }}
+        className="w-[30%] min-w-[200px] flex items-center gap-3 overflow-hidden"
+      >
         {track && surah ? (
           <>
             <ReciterCover
@@ -104,18 +131,35 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                 {track.reciterName} · {track.moshafName}
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => onToggleLike(track)}
-              aria-label={isCurrentLiked ? "Remove from liked surahs" : "Like surah"}
-              className={`p-2 rounded-full transition-colors cursor-pointer ${
-                isCurrentLiked
-                  ? "text-[var(--accent-emerald)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <Heart className={`w-4 h-4 ${isCurrentLiked ? "fill-current" : ""}`} />
-            </button>
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onToggleLike(track)}
+                aria-label={isCurrentLiked ? "Remove from liked surahs" : "Like surah"}
+                className={`p-2 rounded-full transition-colors cursor-pointer ${
+                  isCurrentLiked
+                    ? "text-[var(--accent-emerald)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${isCurrentLiked ? "fill-current" : ""}`} />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  onOpenContextMenu(rect.left, rect.top - 260, {
+                    kind: "track",
+                    track,
+                  });
+                }}
+                title="Add to playlist / options"
+                aria-label="Add current surah to playlist"
+                className="p-2 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
           </>
         ) : (
           <div className="text-xs text-[var(--text-muted)]">
@@ -226,20 +270,46 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
         )}
       </div>
 
-      {/* Right: Speed, Panel Toggle & Volume */}
+      {/* Right: Custom Speed Popover, Panel Toggle & Volume */}
       <div className="w-[26%] min-w-[190px] flex items-center justify-end gap-3">
-        <select
-          aria-label="Playback speed"
-          value={player.playbackRate}
-          onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
-          className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-medium rounded-lg px-2 py-1 cursor-pointer tabular-nums"
-        >
-          {SPEED_OPTIONS.map((rate) => (
-            <option key={rate} value={rate}>
-              {rate}x
-            </option>
-          ))}
-        </select>
+        <div ref={speedRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setSpeedOpen((o) => !o)}
+            aria-label="Playback speed"
+            aria-expanded={speedOpen}
+            className="inline-flex items-center gap-1 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-semibold rounded-full px-2.5 py-1.5 cursor-pointer tabular-nums transition-colors"
+          >
+            <span>{player.playbackRate}x</span>
+            <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
+          </button>
+
+          {speedOpen && (
+            <div className="absolute bottom-10 right-0 w-28 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl z-50">
+              {SPEED_OPTIONS.map((rate) => {
+                const active = player.playbackRate === rate;
+                return (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => {
+                      onPlaybackRateChange(rate);
+                      setSpeedOpen(false);
+                    }}
+                    className={`w-full px-3 py-1.5 text-left text-xs font-semibold flex items-center justify-between cursor-pointer tabular-nums ${
+                      active
+                        ? "text-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)]"
+                        : "text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                    }`}
+                  >
+                    <span>{rate}x</span>
+                    {active && <Check className="w-3 h-3" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"

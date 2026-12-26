@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Heart, ListMusic, Plus, Users } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import {
@@ -7,9 +7,11 @@ import {
   Reciter,
   TrackRef,
 } from "../types";
+import { ContextMenuTarget } from "../components/ContextMenu";
 import { TrackRow } from "../components/TrackRow";
 
 interface LibraryViewProps {
+  initialTab?: "playlists" | "reciters" | "liked";
   playlists: Playlist[];
   favoriteReciters: Reciter[];
   favoriteTracks: TrackRef[];
@@ -25,10 +27,11 @@ interface LibraryViewProps {
   onDownloadTracks: (tracks: TrackRef[]) => void;
   onDeleteDownload: (trackKey: string) => void;
   onToggleFavoriteTrack: (track: TrackRef) => void;
-  onAddToPlaylist: (playlistId: string, track: TrackRef) => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
 export const LibraryView: React.FC<LibraryViewProps> = ({
+  initialTab,
   playlists,
   favoriteReciters,
   favoriteTracks,
@@ -44,9 +47,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onDownloadTracks,
   onDeleteDownload,
   onToggleFavoriteTrack,
-  onAddToPlaylist,
+  onOpenContextMenu,
 }) => {
-  const [tab, setTab] = useState<"playlists" | "reciters" | "liked">("playlists");
+  const [tab, setTab] = useState<"playlists" | "reciters" | "liked">(
+    initialTab ?? "playlists"
+  );
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
 
   return (
     <div className="p-6 md:p-8 space-y-6 pb-16">
@@ -173,12 +182,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                   isLiked={favoriteTrackKeys.has(track.trackKey)}
                   isDownloaded={downloadedTrackKeys.has(track.trackKey)}
                   downloadProgress={downloadProgressMap.get(track.trackKey)}
-                  playlists={playlists}
                   onPlay={() => onPlayQueue(favoriteTracks, idx)}
                   onToggleLike={() => onToggleFavoriteTrack(track)}
                   onDownload={() => onDownloadTracks([track])}
                   onDeleteDownload={() => onDeleteDownload(track.trackKey)}
-                  onAddToPlaylist={(plId) => onAddToPlaylist(plId, track)}
+                  onOpenContextMenu={onOpenContextMenu}
                 />
               );
             })

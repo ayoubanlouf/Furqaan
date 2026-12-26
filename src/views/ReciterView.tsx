@@ -4,6 +4,7 @@ import {
   Download,
   Heart,
   Loader2,
+  Pause,
   Play,
   Search,
   Trash2,
@@ -12,10 +13,11 @@ import { SURAHS } from "../data/surahs";
 import { makeTrackKey, toTrackRef } from "../services/mp3quran";
 import {
   DownloadProgressEvent,
-  Playlist,
+  HistoryItem,
   Reciter,
   TrackRef,
 } from "../types";
+import { ContextMenuTarget } from "../components/ContextMenu";
 import { getReciterPalette, ReciterCover } from "../components/ReciterCover";
 import { TrackRow } from "../components/TrackRow";
 
@@ -26,17 +28,18 @@ interface ReciterViewProps {
   favoriteTrackKeys: Set<string>;
   downloadedTrackKeys: Set<string>;
   downloadProgressMap: Map<string, DownloadProgressEvent>;
-  playlists: Playlist[];
+  history: HistoryItem[];
   currentTrackKey: string | null;
   isPlaying: boolean;
   onToggleFavoriteReciter: () => void;
-  onPlayQueue: (queue: TrackRef[], startIndex: number) => void;
+  onPlayQueue: (queue: TrackRef[], startIndex: number, startAtSecs?: number) => void;
+  onTogglePlayPause: () => void;
   onToggleFavoriteTrack: (track: TrackRef) => void;
   onDownloadTracks: (tracks: TrackRef[]) => void;
   onDeleteDownload: (trackKey: string) => void;
   onDeleteMoshafDownloads: (reciterId: number, moshafId: number) => void;
   onCancelDownloads: () => void;
-  onAddToPlaylist: (playlistId: string, track: TrackRef) => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
 export const ReciterView: React.FC<ReciterViewProps> = ({
@@ -46,17 +49,18 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
   favoriteTrackKeys,
   downloadedTrackKeys,
   downloadProgressMap,
-  playlists,
+  history,
   currentTrackKey,
   isPlaying,
   onToggleFavoriteReciter,
   onPlayQueue,
+  onTogglePlayPause,
   onToggleFavoriteTrack,
   onDownloadTracks,
   onDeleteDownload,
   onDeleteMoshafDownloads,
   onCancelDownloads,
-  onAddToPlaylist,
+  onOpenContextMenu,
 }) => {
   const [selectedMoshafId, setSelectedMoshafId] = useState<number>(
     initialMoshafId ?? reciter.moshaf[0]?.id ?? 0
@@ -106,6 +110,27 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
     return p && (p.status === "queued" || p.status === "downloading");
   }).length;
 
+  const isThisMoshafActive = Boolean(
+    currentTrackKey && tracks.some((t) => t.trackKey === currentTrackKey)
+  );
+  const lastHistoryItem = history.find(
+    (h) => h.reciterId === reciter.id && h.moshafId === activeMoshaf.id
+  );
+  const handlePrimaryPlay = () => {
+    if (isThisMoshafActive) {
+      onTogglePlayPause();
+      return;
+    }
+    if (lastHistoryItem) {
+      const idx = tracks.findIndex((t) => t.trackKey === lastHistoryItem.trackKey);
+      if (idx >= 0) {
+        onPlayQueue(tracks, idx, lastHistoryItem.positionSecs);
+        return;
+      }
+    }
+    onPlayQueue(tracks, 0);
+  };
+
   return (
     <div className="pb-16">
       {/* Artist / Reciter Hero with Ambient Color Bleed */}
@@ -139,11 +164,26 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
             <div className="flex items-center gap-2.5 flex-wrap pt-2">
               <button
                 type="button"
-                onClick={() => onPlayQueue(tracks, 0)}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-sm font-bold cursor-pointer transition-colors"
+                disabled={isThisMoshafActive && isPlaying}
+                onClick={handlePrimaryPlay}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-sm font-bold cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-default"
               >
-                <Play className="w-4 h-4 fill-current" />
-                Play All
+                {isThisMoshafActive && isPlaying ? (
+                  <>
+                    <Pause className="w-4 h-4 fill-current" />
+                    Playing
+                  </>
+                ) : isThisMoshafActive || lastHistoryItem ? (
+                  <>
+                    <Play className="w-4 h-4 fill-current" />
+                    Resume
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 fill-current" />
+                    Play All
+                  </>
+                )}
               </button>
 
               {activeBatchCount > 0 ? (
@@ -255,12 +295,11 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                 isLiked={favoriteTrackKeys.has(track.trackKey)}
                 isDownloaded={downloadedTrackKeys.has(track.trackKey)}
                 downloadProgress={downloadProgressMap.get(track.trackKey)}
-                playlists={playlists}
                 onPlay={() => onPlayQueue(tracks, fullIdx >= 0 ? fullIdx : 0)}
                 onToggleLike={() => onToggleFavoriteTrack(track)}
                 onDownload={() => onDownloadTracks([track])}
                 onDeleteDownload={() => onDeleteDownload(track.trackKey)}
-                onAddToPlaylist={(plId) => onAddToPlaylist(plId, track)}
+                onOpenContextMenu={onOpenContextMenu}
               />
             );
           })}

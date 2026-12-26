@@ -196,6 +196,75 @@ export function useAudioPlayer(
     setRepeat((prev) => (prev === "off" ? "all" : prev === "all" ? "one" : "off"));
   }, []);
 
+  const insertPlayNext = useCallback(
+    (track: TrackRef) => {
+      if (queue.length === 0 || queueIndex < 0) {
+        playQueue([track], 0);
+        return;
+      }
+      setQueue((prev) => {
+        const next = [...prev];
+        next.splice(queueIndex + 1, 0, track);
+        return next;
+      });
+    },
+    [playQueue, queue.length, queueIndex]
+  );
+
+  const enqueueTrack = useCallback(
+    (track: TrackRef) => {
+      if (queue.length === 0 || queueIndex < 0) {
+        playQueue([track], 0);
+        return;
+      }
+      setQueue((prev) => [...prev, track]);
+    },
+    [playQueue, queue.length, queueIndex]
+  );
+
+  const moveQueueItem = useCallback((fromIdx: number, toIdx: number) => {
+    setQueue((prev) => {
+      if (
+        fromIdx < 0 ||
+        toIdx < 0 ||
+        fromIdx >= prev.length ||
+        toIdx >= prev.length ||
+        fromIdx === toIdx
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+    setQueueIndex((cur) => {
+      if (cur === fromIdx) return toIdx;
+      if (fromIdx < cur && toIdx >= cur) return cur - 1;
+      if (fromIdx > cur && toIdx <= cur) return cur + 1;
+      return cur;
+    });
+  }, []);
+
+  const removeQueueItem = useCallback((idx: number) => {
+    setQueue((prev) => prev.filter((_, i) => i !== idx));
+    setQueueIndex((cur) => {
+      if (idx < cur) return cur - 1;
+      if (idx === cur) return Math.max(0, cur - 1);
+      return cur;
+    });
+  }, []);
+
+  const clearQueue = useCallback(() => {
+    if (currentTrack) {
+      setQueue([currentTrack]);
+      setQueueIndex(0);
+    } else {
+      setQueue([]);
+      setQueueIndex(-1);
+    }
+  }, [currentTrack]);
+
   // Wire audio DOM events
   useEffect(() => {
     const audio = audioRef.current;
@@ -298,5 +367,10 @@ export function useAudioPlayer(
     changePlaybackRate,
     toggleShuffle: () => setShuffle((s) => !s),
     cycleRepeat,
+    insertPlayNext,
+    enqueueTrack,
+    moveQueueItem,
+    removeQueueItem,
+    clearQueue,
   };
 }

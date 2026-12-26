@@ -1,11 +1,14 @@
 import React, { useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
   Download,
   Heart,
   ListOrdered,
   Play,
   Sparkles,
+  Trash2,
   UserPlus,
   X,
 } from "lucide-react";
@@ -29,6 +32,9 @@ interface NowPlayingPanelProps {
   onToggleFavoriteReciter: (reciterId: number) => void;
   onOpenReciter: (reciterId: number, moshafId?: number) => void;
   onPlayAt: (index: number) => void;
+  onMoveQueueItem: (fromIdx: number, toIdx: number) => void;
+  onRemoveQueueItem: (idx: number) => void;
+  onClearQueue: () => void;
 }
 
 export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
@@ -47,6 +53,9 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
   onToggleFavoriteReciter,
   onOpenReciter,
   onPlayAt,
+  onMoveQueueItem,
+  onRemoveQueueItem,
+  onClearQueue,
 }) => {
   const [tab, setTab] = useState<"now" | "queue">("now");
 
@@ -115,7 +124,6 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
         {tab === "now" ? (
           currentTrack && surah ? (
             <>
-              {/* Big Album/Reciter Artwork with Ambient Glow */}
               <div className="relative">
                 {palette && (
                   <div
@@ -134,7 +142,6 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                 />
               </div>
 
-              {/* Track Title & Quick Actions */}
               <div className="flex items-start justify-between gap-2 pt-1">
                 <div className="min-w-0">
                   <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">
@@ -195,7 +202,6 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                 </div>
               </div>
 
-              {/* About the Reciter Card */}
               <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -230,7 +236,6 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                 </div>
               </div>
 
-              {/* Next in Queue Preview */}
               {upcoming.length > 0 && (
                 <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -277,7 +282,6 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                 </div>
               )}
 
-              {/* V2 Synced Ayahs Teaser Card */}
               <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent-gold)]">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -303,38 +307,90 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
             Queue is empty.
           </div>
         ) : (
-          <div className="space-y-1">
-            {queue.map((t, idx) => {
-              const s = SURAH_BY_NUMBER.get(t.surahNumber);
-              const active = idx === queueIndex;
-              return (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Up Next & Queue
+              </span>
+              {queue.length > 1 && (
                 <button
-                  key={`${t.trackKey}-${idx}`}
                   type="button"
-                  onClick={() => onPlayAt(idx)}
-                  className={`w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]"
-                      : "hover:bg-[var(--bg-hover)] text-[var(--text-primary)]"
-                  }`}
+                  onClick={onClearQueue}
+                  className="text-[11px] font-semibold text-[var(--text-secondary)] hover:text-rose-400 cursor-pointer"
                 >
-                  <ReciterCover
-                    reciterId={t.reciterId}
-                    reciterName={t.reciterName}
-                    size="xs"
-                    rounded="lg"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold truncate">
-                      {s?.number}. {s?.transliteration ?? `Surah ${t.surahNumber}`}
-                    </div>
-                    <div className="text-[11px] text-[var(--text-muted)] truncate">
-                      {t.reciterName}
+                  Clear Queue
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              {queue.map((t, idx) => {
+                const s = SURAH_BY_NUMBER.get(t.surahNumber);
+                const active = idx === queueIndex;
+                return (
+                  <div
+                    key={`${t.trackKey}-${idx}`}
+                    className={`group px-2.5 py-2 rounded-xl flex items-center gap-2 transition-colors ${
+                      active
+                        ? "bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]"
+                        : "hover:bg-[var(--bg-hover)] text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onPlayAt(idx)}
+                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <ReciterCover
+                        reciterId={t.reciterId}
+                        reciterName={t.reciterName}
+                        size="xs"
+                        rounded="lg"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold truncate">
+                          {s?.number}. {s?.transliteration ?? `Surah ${t.surahNumber}`}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)] truncate">
+                          {t.reciterName}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => onMoveQueueItem(idx, idx - 1)}
+                        aria-label="Move up"
+                        className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === queue.length - 1}
+                        onClick={() => onMoveQueueItem(idx, idx + 1)}
+                        aria-label="Move down"
+                        className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                      {!active && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveQueueItem(idx)}
+                          aria-label="Remove from queue"
+                          className="p-1 rounded text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
-                </button>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

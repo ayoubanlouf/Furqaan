@@ -162,10 +162,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
                         e.stopPropagation();
                         onToggleFavoriteReciter(reciter.id);
                       }}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all absolute top-2 right-2 z-20 cursor-pointer ${
+                      className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all absolute top-2 right-2 z-20 cursor-pointer opacity-0 group-hover:opacity-100 hover:scale-105 ${
                         isFav
-                          ? "bg-black/60 border-[var(--accent-emerald)] text-[var(--accent-emerald)] opacity-100"
-                          : "bg-black/55 border-white/15 text-white opacity-0 group-hover:opacity-100 hover:scale-105"
+                          ? "bg-black/65 border-[var(--accent-emerald)] text-[var(--accent-emerald)]"
+                          : "bg-black/55 border-white/15 text-white"
                       }`}
                     >
                       <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-current" : ""}`} />

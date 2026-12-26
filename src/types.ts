@@ -87,7 +87,7 @@ export type AccentTheme =
 export type ViewPage =
   | { kind: "home" }
   | { kind: "search" }
-  | { kind: "library" }
+  | { kind: "library"; tab?: "playlists" | "reciters" | "liked" }
   | { kind: "downloads" }
   | { kind: "reciter"; reciterId: number; moshafId?: number }
   | { kind: "playlist"; playlistId: string };

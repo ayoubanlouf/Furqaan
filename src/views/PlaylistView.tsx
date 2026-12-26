@@ -1,40 +1,43 @@
 import React from "react";
-import { CheckCircle2, Download, Play, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, Pause, Play, Trash2 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
-import { DownloadProgressEvent, Playlist, TrackRef } from "../types";
+import { DownloadProgressEvent, HistoryItem, Playlist, TrackRef } from "../types";
+import { ContextMenuTarget } from "../components/ContextMenu";
 import { PlaylistMosaicCover } from "../components/ReciterCover";
 import { TrackRow } from "../components/TrackRow";
 
 interface PlaylistViewProps {
   playlist: Playlist;
-  playlists: Playlist[];
   favoriteTrackKeys: Set<string>;
   downloadedTrackKeys: Set<string>;
   downloadProgressMap: Map<string, DownloadProgressEvent>;
+  history: HistoryItem[];
   currentTrackKey: string | null;
   isPlaying: boolean;
-  onPlayQueue: (queue: TrackRef[], startIndex: number) => void;
+  onPlayQueue: (queue: TrackRef[], startIndex: number, startAtSecs?: number) => void;
+  onTogglePlayPause: () => void;
   onDownloadTracks: (tracks: TrackRef[]) => void;
   onDeleteDownload: (trackKey: string) => void;
   onToggleFavoriteTrack: (track: TrackRef) => void;
-  onAddToPlaylist: (playlistId: string, track: TrackRef) => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
   onRemoveFromPlaylist: (playlistId: string, trackKey: string) => void;
   onDeletePlaylist: (playlistId: string) => void;
 }
 
 export const PlaylistView: React.FC<PlaylistViewProps> = ({
   playlist,
-  playlists,
   favoriteTrackKeys,
   downloadedTrackKeys,
   downloadProgressMap,
+  history,
   currentTrackKey,
   isPlaying,
   onPlayQueue,
+  onTogglePlayPause,
   onDownloadTracks,
   onDeleteDownload,
   onToggleFavoriteTrack,
-  onAddToPlaylist,
+  onOpenContextMenu,
   onRemoveFromPlaylist,
   onDeletePlaylist,
 }) => {
@@ -43,6 +46,30 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   );
   const allDownloaded =
     playlist.tracks.length > 0 && missingDownloads.length === 0;
+
+  const playlistKeySet = new Set(playlist.tracks.map((t) => t.trackKey));
+  const isThisPlaylistActive = Boolean(
+    currentTrackKey && playlistKeySet.has(currentTrackKey)
+  );
+  const lastHistoryItem = history.find((h) => playlistKeySet.has(h.trackKey));
+
+  const handlePrimaryPlay = () => {
+    if (playlist.tracks.length === 0) return;
+    if (isThisPlaylistActive) {
+      onTogglePlayPause();
+      return;
+    }
+    if (lastHistoryItem) {
+      const idx = playlist.tracks.findIndex(
+        (t) => t.trackKey === lastHistoryItem.trackKey
+      );
+      if (idx >= 0) {
+        onPlayQueue(playlist.tracks, idx, lastHistoryItem.positionSecs);
+        return;
+      }
+    }
+    onPlayQueue(playlist.tracks, 0);
+  };
 
   return (
     <div className="pb-16">
@@ -77,12 +104,26 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
-            disabled={playlist.tracks.length === 0}
-            onClick={() => onPlayQueue(playlist.tracks, 0)}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-sm font-bold disabled:opacity-40 cursor-pointer"
+            disabled={playlist.tracks.length === 0 || (isThisPlaylistActive && isPlaying)}
+            onClick={handlePrimaryPlay}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-sm font-bold disabled:opacity-50 disabled:cursor-default cursor-pointer"
           >
-            <Play className="w-4 h-4 fill-current" />
-            Play
+            {isThisPlaylistActive && isPlaying ? (
+              <>
+                <Pause className="w-4 h-4 fill-current" />
+                Playing
+              </>
+            ) : isThisPlaylistActive || lastHistoryItem ? (
+              <>
+                <Play className="w-4 h-4 fill-current" />
+                Resume
+              </>
+            ) : (
+              <>
+                <Play className="w-4 h-4 fill-current" />
+                Play
+              </>
+            )}
           </button>
 
           {playlist.tracks.length > 0 &&
@@ -141,12 +182,11 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                   isLiked={favoriteTrackKeys.has(track.trackKey)}
                   isDownloaded={downloadedTrackKeys.has(track.trackKey)}
                   downloadProgress={downloadProgressMap.get(track.trackKey)}
-                  playlists={playlists}
                   onPlay={() => onPlayQueue(playlist.tracks, idx)}
                   onToggleLike={() => onToggleFavoriteTrack(track)}
                   onDownload={() => onDownloadTracks([track])}
                   onDeleteDownload={() => onDeleteDownload(track.trackKey)}
-                  onAddToPlaylist={(plId) => onAddToPlaylist(plId, track)}
+                  onOpenContextMenu={onOpenContextMenu}
                   onRemoveFromPlaylist={() =>
                     onRemoveFromPlaylist(playlist.id, track.trackKey)
                   }
