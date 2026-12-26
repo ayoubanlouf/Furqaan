@@ -5,6 +5,7 @@ import { Playlist, Reciter, ViewPage } from "../types";
 import { PlaylistMosaicCover, ReciterCover } from "./ReciterCover";
 
 interface SidebarProps {
+  width: number;
   activeView: ViewPage;
   onNavigate: (view: ViewPage) => void;
   playlists: Playlist[];
@@ -15,6 +16,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  width,
   activeView,
   onNavigate,
   playlists,
@@ -27,8 +29,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className="w-[260px] shrink-0 h-full bento-panel flex flex-col overflow-hidden select-none"
+      className="shrink-0 h-full bento-panel flex flex-col overflow-hidden select-none"
       style={{
+        width: `${width}px`,
         backgroundImage:
           "radial-gradient(ellipse 120% 40% at 15% 0%, var(--accent-emerald-glow-soft) 0%, transparent 70%)",
       }}

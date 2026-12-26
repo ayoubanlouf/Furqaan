@@ -135,7 +135,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={chip.id}
               type="button"
               onClick={() => setHomeChip(chip.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 homeChip === chip.id
                   ? "bg-[var(--accent-emerald)] text-[var(--accent-contrast)]"
                   : "bg-white/[0.07] text-[var(--text-primary)] hover:bg-white/[0.12]"
@@ -214,7 +214,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               No downloaded reciters yet. Turn off Offline Mode or download a surah first.
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-3.5">
               {fallbackFeatured.map((reciter) => {
                 const isFav = favoriteReciterIds.includes(reciter.id);
                 const primaryMoshaf = reciter.moshaf[0];
@@ -289,7 +289,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
             Popular Surahs
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
             {POPULAR_SURAH_NUMS.map((num) => {
               const surah = SURAHS[num - 1];
               const moshaf =

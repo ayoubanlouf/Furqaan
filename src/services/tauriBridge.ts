@@ -177,3 +177,50 @@ export function resolvePlayableUrl(track: TrackRef, localFilePath?: string): str
   }
   return buildSurahAudioUrl(track.serverUrl, track.surahNumber);
 }
+
+export async function syncAutostartSetting(enabled: boolean): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    const { enable, disable, isEnabled } = await import(
+      "@tauri-apps/plugin-autostart"
+    );
+    const currently = await isEnabled();
+    if (enabled && !currently) await enable();
+    else if (!enabled && currently) await disable();
+  } catch {
+    // ignore in non-desktop environments
+  }
+}
+
+export async function setMinimizeToTray(enabled: boolean): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("set_minimize_to_tray", { enabled });
+  } catch {
+    // ignore
+  }
+}
+
+export async function checkForAppUpdate(): Promise<{
+  available: boolean;
+  version?: string;
+  install?: () => Promise<void>;
+}> {
+  if (!isTauriRuntime()) {
+    return { available: false };
+  }
+  const { check } = await import("@tauri-apps/plugin-updater");
+  const update = await check();
+  if (!update) {
+    return { available: false };
+  }
+  return {
+    available: true,
+    version: update.version,
+    install: async () => {
+      await update.downloadAndInstall();
+      const { relaunch } = await import("@tauri-apps/plugin-process");
+      await relaunch();
+    },
+  };
+}

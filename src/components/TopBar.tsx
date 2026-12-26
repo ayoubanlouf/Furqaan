@@ -6,9 +6,9 @@ import {
   Download,
   Home,
   Minus,
-  Palette,
   PanelRight,
   Search,
+  Settings,
   Square,
   WifiOff,
   X,
@@ -30,7 +30,7 @@ interface TopBarProps {
   onGlobalQueryChange: (q: string) => void;
   onToggleOfflineMode: () => void;
   onToggleRightPanel: () => void;
-  onOpenAppearance: () => void;
+  onOpenSettings: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -47,7 +47,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onGlobalQueryChange,
   onToggleOfflineMode,
   onToggleRightPanel,
-  onOpenAppearance,
+  onOpenSettings,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inTauri = isTauriRuntime();
@@ -190,50 +190,41 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Right: Quick Controls + Window Controls */}
+      {/* Right: Quick Status + Settings + Window Controls */}
       <div className="flex items-center gap-1.5 no-drag">
-        <button
-          type="button"
-          onClick={onToggleOfflineMode}
-          aria-pressed={offlineMode}
-          title="Toggle Offline Mode"
-          className={`h-8 px-3 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-            offlineMode
-              ? "bg-[var(--accent-gold-soft)] border-[rgba(212,168,83,0.38)] text-[var(--accent-gold)]"
-              : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          }`}
-        >
-          <WifiOff className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline">Offline</span>
-        </button>
+        {offlineMode && (
+          <button
+            type="button"
+            onClick={onToggleOfflineMode}
+            title="Offline Mode is ON (click to reconnect)"
+            className="h-8 px-3 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/45 text-[var(--accent-gold)]"
+          >
+            <WifiOff className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Offline</span>
+          </button>
+        )}
+
+        {activeDownloadsCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onNavigate({ kind: "downloads" })}
+            title="Active Downloads"
+            aria-label="Active Downloads"
+            className="h-8 px-2.5 rounded-full border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/45 text-[var(--accent-emerald)]"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="tabular-nums">{activeDownloadsCount}</span>
+          </button>
+        )}
 
         <button
           type="button"
-          onClick={() => onNavigate({ kind: "downloads" })}
-          title="Offline Downloads"
-          aria-label="Offline Downloads"
-          className={`h-8 px-2.5 rounded-full border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-            activeView.kind === "downloads"
-              ? "bg-[var(--bg-hover)] border-[var(--border-strong)] text-[var(--text-primary)]"
-              : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          }`}
-        >
-          <Download className="w-3.5 h-3.5" />
-          {activeDownloadsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-emerald)] text-[#04110b] text-[10px] font-bold tabular-nums">
-              {activeDownloadsCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenAppearance}
-          title="Appearance & Themes"
-          aria-label="Appearance & Themes"
+          onClick={onOpenSettings}
+          title="Settings"
+          aria-label="Settings"
           className="w-8 h-8 rounded-full border bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
         >
-          <Palette className="w-4 h-4" />
+          <Settings className="w-4 h-4" />
         </button>
 
         <button

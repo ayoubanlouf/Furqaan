@@ -15,6 +15,7 @@ import { getReciterPalette, ReciterCover } from "./ReciterCover";
 
 interface NowPlayingPanelProps {
   open: boolean;
+  width: number;
   currentTrack: TrackRef | null;
   reciter: Reciter | null;
   queue: TrackRef[];
@@ -32,6 +33,7 @@ interface NowPlayingPanelProps {
 
 export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
   open,
+  width,
   currentTrack,
   reciter,
   queue,
@@ -63,8 +65,9 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
 
   return (
     <aside
-      className="w-[310px] shrink-0 h-full bento-panel flex flex-col overflow-hidden"
+      className="shrink-0 h-full bento-panel flex flex-col overflow-hidden"
       style={{
+        width: `${width}px`,
         backgroundImage:
           "radial-gradient(ellipse 120% 45% at 50% 0%, var(--accent-emerald-glow-soft) 0%, transparent 72%)",
       }}

@@ -3,15 +3,36 @@ mod downloads;
 
 use db::{init_db, DbState};
 use downloads::DownloadManagerState;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::Manager;
+use tauri::{Manager, WindowEvent};
+
+pub struct TrayBehaviorState(pub AtomicBool);
+
+#[tauri::command]
+fn set_minimize_to_tray(state: tauri::State<'_, TrayBehaviorState>, enabled: bool) {
+    state.0.store(enabled, Ordering::SeqCst);
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.show();
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+        }))
         .setup(|app| {
             let app_data = app.path().app_data_dir()?;
             let db_path = app_data.join("furqaan.db");
@@ -20,6 +41,7 @@ pub fn run() {
                 conn: Mutex::new(conn),
             });
             app.manage(DownloadManagerState::new());
+            app.manage(TrayBehaviorState(AtomicBool::new(true)));
 
             // Build Windows System Tray
             let show_item = MenuItem::with_id(app, "show", "Show Furqaan", true, None::<&str>)?;
@@ -63,7 +85,21 @@ pub fn run() {
 
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let minimize_to_tray = window
+                    .app_handle()
+                    .try_state::<TrayBehaviorState>()
+                    .map(|s| s.0.load(Ordering::SeqCst))
+                    .unwrap_or(true);
+                if minimize_to_tray {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            set_minimize_to_tray,
             db::db_get_state,
             db::db_create_playlist,
             db::db_delete_playlist,

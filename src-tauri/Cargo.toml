@@ -1,6 +1,6 @@
 [package]
 name = "furqaan"
-version = "0.1.0"
+version = "1.0.0"
 description = "Furqaan - Lightweight Spotify-inspired Quran Audio Player"
 authors = ["ayoubanlouf"]
 edition = "2024"
@@ -20,6 +20,10 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
 tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", features = ["json", "stream"] }

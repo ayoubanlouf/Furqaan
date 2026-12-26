@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { AppearanceDialog } from "./components/AppearanceDialog";
 import { CreatePlaylistDialog } from "./components/CreatePlaylistDialog";
 import { NowPlayingPanel } from "./components/NowPlayingPanel";
 import { PlayerBar } from "./components/PlayerBar";
+import { SettingsDialog, SystemSettings } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { ToastContainer, ToastMessage } from "./components/ToastContainer";
 import { TopBar } from "./components/TopBar";
@@ -12,6 +12,7 @@ import { useAudioPlayer } from "./hooks/useAudioPlayer";
 import { fetchRecitersCatalog } from "./services/mp3quran";
 import {
   cancelAllDownloads,
+  checkForAppUpdate,
   dbAddTrackToPlaylist,
   dbCreatePlaylist,
   dbDeleteDownload,
@@ -23,6 +24,8 @@ import {
   dbToggleFavoriteTrack,
   downloadTracks,
   listenDownloadProgress,
+  setMinimizeToTray,
+  syncAutostartSetting,
 } from "./services/tauriBridge";
 import {
   AppDbState,
@@ -37,6 +40,41 @@ import { LibraryView } from "./views/LibraryView";
 import { PlaylistView } from "./views/PlaylistView";
 import { ReciterView } from "./views/ReciterView";
 import { SearchView } from "./views/SearchView";
+
+const SYSTEM_SETTINGS_KEY = "furqaan_system_settings_v1";
+const PANEL_WIDTHS_KEY = "furqaan_panel_widths_v1";
+
+function loadSystemSettings(): SystemSettings {
+  try {
+    const raw = localStorage.getItem(SYSTEM_SETTINGS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<SystemSettings>;
+      return {
+        launchOnStartup: p.launchOnStartup ?? true,
+        minimizeToTray: p.minimizeToTray ?? true,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { launchOnStartup: true, minimizeToTray: true };
+}
+
+function loadPanelWidths(): { left: number; right: number } {
+  try {
+    const raw = localStorage.getItem(PANEL_WIDTHS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as { left?: number; right?: number };
+      return {
+        left: Math.min(380, Math.max(200, p.left ?? 260)),
+        right: Math.min(420, Math.max(260, p.right ?? 310)),
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { left: 260, right: 310 };
+}
 
 export function App() {
   const [reciters, setReciters] = useState<Reciter[]>([]);
@@ -57,10 +95,18 @@ export function App() {
   const [offlineMode, setOfflineMode] = useState(
     () => typeof navigator !== "undefined" && !navigator.onLine
   );
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth >= 1100
+  );
+  const [panelWidths, setPanelWidths] = useState(loadPanelWidths);
   const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false);
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeConfig>(() => loadSavedTheme());
+  const [systemSettings, setSystemSettings] = useState<SystemSettings>(
+    loadSystemSettings
+  );
+  const [updateStatus, setUpdateStatus] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [downloadProgressMap, setDownloadProgressMap] = useState<
     Map<string, DownloadProgressEvent>
@@ -80,6 +126,37 @@ export function App() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  // Sync system settings (autostart + close-to-tray) with Rust on boot & change
+  useEffect(() => {
+    try {
+      localStorage.setItem(SYSTEM_SETTINGS_KEY, JSON.stringify(systemSettings));
+    } catch {
+      // ignore
+    }
+    syncAutostartSetting(systemSettings.launchOnStartup);
+    setMinimizeToTray(systemSettings.minimizeToTray);
+  }, [systemSettings]);
+
+  // Persist panel widths
+  useEffect(() => {
+    try {
+      localStorage.setItem(PANEL_WIDTHS_KEY, JSON.stringify(panelWidths));
+    } catch {
+      // ignore
+    }
+  }, [panelWidths]);
+
+  // Auto-collapse right panel when window gets narrow
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 1100) {
+        setRightPanelOpen(false);
+      }
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     const onOffline = () => {
@@ -102,6 +179,58 @@ export function App() {
       scrollContainerRef.current.scrollTop = 0;
     }
   }, [navIndex, navStack]);
+
+  const handleCheckForUpdates = useCallback(
+    async (silent = false) => {
+      setCheckingUpdate(true);
+      try {
+        const res = await checkForAppUpdate();
+        if (res.available && res.version) {
+          setUpdateStatus(`Update v${res.version} is available!`);
+          pushToast(`Furqaan v${res.version} available — installing...`);
+          await res.install?.();
+        } else {
+          setUpdateStatus("You are on the latest version.");
+          if (!silent) pushToast("Furqaan is up to date");
+        }
+      } catch {
+        setUpdateStatus("Could not check for updates right now.");
+        if (!silent) pushToast("Update check failed");
+      } finally {
+        setCheckingUpdate(false);
+      }
+    },
+    [pushToast]
+  );
+
+  // Silent startup update check
+  useEffect(() => {
+    handleCheckForUpdates(true);
+  }, [handleCheckForUpdates]);
+
+  const startResize = (side: "left" | "right") => (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = side === "left" ? panelWidths.left : panelWidths.right;
+
+    const onMove = (moveEvent: MouseEvent) => {
+      const dx = moveEvent.clientX - startX;
+      setPanelWidths((prev) => {
+        if (side === "left") {
+          return { ...prev, left: Math.min(380, Math.max(200, startWidth + dx)) };
+        }
+        return { ...prev, right: Math.min(420, Math.max(260, startWidth - dx)) };
+      });
+    };
+
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
 
   const navigate = useCallback(
     (view: ViewPage) => {
@@ -179,6 +308,10 @@ export function App() {
   );
   const downloadedTrackKeys = useMemo(
     () => new Set(dbState.downloads.map((d) => d.trackKey)),
+    [dbState.downloads]
+  );
+  const downloadsTotalBytes = useMemo(
+    () => dbState.downloads.reduce((acc, d) => acc + d.sizeBytes, 0),
     [dbState.downloads]
   );
   const favoriteTrackKeys = useMemo(
@@ -275,7 +408,6 @@ export function App() {
       return;
     }
 
-    // User is trying to turn Offline Mode OFF — verify internet connection first
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       pushToast("No internet connection — staying in Offline Mode");
       return;
@@ -337,12 +469,13 @@ export function App() {
         onGlobalQueryChange={setGlobalQuery}
         onToggleOfflineMode={handleToggleOfflineMode}
         onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
-        onOpenAppearance={() => setAppearanceOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* 3-Column Bento Workspace */}
-      <div className="flex-1 min-h-0 px-2.5 flex gap-2.5">
+      {/* Resizable 3-Column Bento Workspace */}
+      <div className="flex-1 min-h-0 px-2.5 flex">
         <Sidebar
+          width={panelWidths.left}
           activeView={activeView}
           onNavigate={navigate}
           playlists={dbState.playlists}
@@ -351,6 +484,17 @@ export function App() {
           downloadsCount={dbState.downloads.length}
           onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
         />
+
+        {/* Left Resize Handle */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize library panel"
+          onMouseDown={startResize("left")}
+          className="w-2.5 shrink-0 cursor-col-resize flex items-center justify-center group"
+        >
+          <div className="w-[2px] h-12 rounded-full bg-transparent group-hover:bg-[var(--accent-emerald)]/60 transition-colors" />
+        </div>
 
         {/* Center Main Bento Panel */}
         <main className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden">
@@ -367,127 +511,141 @@ export function App() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.14 }}
             >
-            {activeView.kind === "home" && (
-              <HomeView
-                reciters={reciters}
-                loading={catalogLoading}
-                error={catalogError}
-                history={dbState.history}
-                favoriteReciterIds={dbState.favoriteReciterIds}
-                offlineMode={offlineMode}
-                downloadedTrackKeys={downloadedTrackKeys}
-                onRetryLoad={loadCatalog}
-                onOpenReciter={(reciterId, moshafId) =>
-                  navigate({ kind: "reciter", reciterId, moshafId })
-                }
-                onToggleFavoriteReciter={handleToggleFavoriteReciter}
-                onPlayTrack={player.playQueue}
-                onGoSearch={() => navigate({ kind: "search" })}
-              />
-            )}
+              {activeView.kind === "home" && (
+                <HomeView
+                  reciters={reciters}
+                  loading={catalogLoading}
+                  error={catalogError}
+                  history={dbState.history}
+                  favoriteReciterIds={dbState.favoriteReciterIds}
+                  offlineMode={offlineMode}
+                  downloadedTrackKeys={downloadedTrackKeys}
+                  onRetryLoad={loadCatalog}
+                  onOpenReciter={(reciterId, moshafId) =>
+                    navigate({ kind: "reciter", reciterId, moshafId })
+                  }
+                  onToggleFavoriteReciter={handleToggleFavoriteReciter}
+                  onPlayTrack={player.playQueue}
+                  onGoSearch={() => navigate({ kind: "search" })}
+                />
+              )}
 
-            {activeView.kind === "search" && (
-              <SearchView
-                reciters={reciters}
-                query={globalQuery}
-                favoriteReciterIds={dbState.favoriteReciterIds}
-                onOpenReciter={(reciterId) =>
-                  navigate({ kind: "reciter", reciterId })
-                }
-                onToggleFavoriteReciter={handleToggleFavoriteReciter}
-                onPlayTrack={(q, idx) => player.playQueue(q, idx)}
-              />
-            )}
+              {activeView.kind === "search" && (
+                <SearchView
+                  reciters={reciters}
+                  query={globalQuery}
+                  favoriteReciterIds={dbState.favoriteReciterIds}
+                  onOpenReciter={(reciterId) =>
+                    navigate({ kind: "reciter", reciterId })
+                  }
+                  onToggleFavoriteReciter={handleToggleFavoriteReciter}
+                  onPlayTrack={(q, idx) => player.playQueue(q, idx)}
+                />
+              )}
 
-            {activeView.kind === "reciter" && currentReciter && (
-              <ReciterView
-                reciter={currentReciter}
-                initialMoshafId={activeView.moshafId}
-                isFavoriteReciter={favoriteReciterSet.has(currentReciter.id)}
-                favoriteTrackKeys={favoriteTrackKeys}
-                downloadedTrackKeys={downloadedTrackKeys}
-                downloadProgressMap={downloadProgressMap}
-                playlists={dbState.playlists}
-                currentTrackKey={player.state.currentTrack?.trackKey ?? null}
-                isPlaying={player.state.isPlaying}
-                onToggleFavoriteReciter={() =>
-                  handleToggleFavoriteReciter(currentReciter.id)
-                }
-                onPlayQueue={(q, idx) => player.playQueue(q, idx)}
-                onToggleFavoriteTrack={handleToggleFavoriteTrack}
-                onDownloadTracks={handleDownloadTracks}
-                onDeleteDownload={handleDeleteDownload}
-                onDeleteMoshafDownloads={handleDeleteMoshafDownloads}
-                onCancelDownloads={cancelAllDownloads}
-                onAddToPlaylist={handleAddToPlaylist}
-              />
-            )}
+              {activeView.kind === "reciter" && currentReciter && (
+                <ReciterView
+                  reciter={currentReciter}
+                  initialMoshafId={activeView.moshafId}
+                  isFavoriteReciter={favoriteReciterSet.has(currentReciter.id)}
+                  favoriteTrackKeys={favoriteTrackKeys}
+                  downloadedTrackKeys={downloadedTrackKeys}
+                  downloadProgressMap={downloadProgressMap}
+                  playlists={dbState.playlists}
+                  currentTrackKey={player.state.currentTrack?.trackKey ?? null}
+                  isPlaying={player.state.isPlaying}
+                  onToggleFavoriteReciter={() =>
+                    handleToggleFavoriteReciter(currentReciter.id)
+                  }
+                  onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+                  onToggleFavoriteTrack={handleToggleFavoriteTrack}
+                  onDownloadTracks={handleDownloadTracks}
+                  onDeleteDownload={handleDeleteDownload}
+                  onDeleteMoshafDownloads={handleDeleteMoshafDownloads}
+                  onCancelDownloads={cancelAllDownloads}
+                  onAddToPlaylist={handleAddToPlaylist}
+                />
+              )}
 
-            {activeView.kind === "playlist" && currentPlaylist && (
-              <PlaylistView
-                playlist={currentPlaylist}
-                playlists={dbState.playlists}
-                favoriteTrackKeys={favoriteTrackKeys}
-                downloadedTrackKeys={downloadedTrackKeys}
-                downloadProgressMap={downloadProgressMap}
-                currentTrackKey={player.state.currentTrack?.trackKey ?? null}
-                isPlaying={player.state.isPlaying}
-                onPlayQueue={(q, idx) => player.playQueue(q, idx)}
-                onDownloadTracks={handleDownloadTracks}
-                onDeleteDownload={handleDeleteDownload}
-                onToggleFavoriteTrack={handleToggleFavoriteTrack}
-                onAddToPlaylist={handleAddToPlaylist}
-                onRemoveFromPlaylist={handleRemoveFromPlaylist}
-                onDeletePlaylist={handleDeletePlaylist}
-              />
-            )}
+              {activeView.kind === "playlist" && currentPlaylist && (
+                <PlaylistView
+                  playlist={currentPlaylist}
+                  playlists={dbState.playlists}
+                  favoriteTrackKeys={favoriteTrackKeys}
+                  downloadedTrackKeys={downloadedTrackKeys}
+                  downloadProgressMap={downloadProgressMap}
+                  currentTrackKey={player.state.currentTrack?.trackKey ?? null}
+                  isPlaying={player.state.isPlaying}
+                  onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+                  onDownloadTracks={handleDownloadTracks}
+                  onDeleteDownload={handleDeleteDownload}
+                  onToggleFavoriteTrack={handleToggleFavoriteTrack}
+                  onAddToPlaylist={handleAddToPlaylist}
+                  onRemoveFromPlaylist={handleRemoveFromPlaylist}
+                  onDeletePlaylist={handleDeletePlaylist}
+                />
+              )}
 
-            {activeView.kind === "library" && (
-              <LibraryView
-                playlists={dbState.playlists}
-                favoriteReciters={favoriteReciters}
-                favoriteTracks={dbState.favoriteTracks}
-                favoriteTrackKeys={favoriteTrackKeys}
-                downloadedTrackKeys={downloadedTrackKeys}
-                downloadProgressMap={downloadProgressMap}
-                currentTrackKey={player.state.currentTrack?.trackKey ?? null}
-                isPlaying={player.state.isPlaying}
-                onOpenPlaylist={(playlistId) =>
-                  navigate({ kind: "playlist", playlistId })
-                }
-                onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
-                onOpenReciter={(reciterId) =>
-                  navigate({ kind: "reciter", reciterId })
-                }
-                onPlayQueue={(q, idx) => player.playQueue(q, idx)}
-                onDownloadTracks={handleDownloadTracks}
-                onDeleteDownload={handleDeleteDownload}
-                onToggleFavoriteTrack={handleToggleFavoriteTrack}
-                onAddToPlaylist={handleAddToPlaylist}
-              />
-            )}
+              {activeView.kind === "library" && (
+                <LibraryView
+                  playlists={dbState.playlists}
+                  favoriteReciters={favoriteReciters}
+                  favoriteTracks={dbState.favoriteTracks}
+                  favoriteTrackKeys={favoriteTrackKeys}
+                  downloadedTrackKeys={downloadedTrackKeys}
+                  downloadProgressMap={downloadProgressMap}
+                  currentTrackKey={player.state.currentTrack?.trackKey ?? null}
+                  isPlaying={player.state.isPlaying}
+                  onOpenPlaylist={(playlistId) =>
+                    navigate({ kind: "playlist", playlistId })
+                  }
+                  onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
+                  onOpenReciter={(reciterId) =>
+                    navigate({ kind: "reciter", reciterId })
+                  }
+                  onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+                  onDownloadTracks={handleDownloadTracks}
+                  onDeleteDownload={handleDeleteDownload}
+                  onToggleFavoriteTrack={handleToggleFavoriteTrack}
+                  onAddToPlaylist={handleAddToPlaylist}
+                />
+              )}
 
-            {activeView.kind === "downloads" && (
-              <DownloadsView
-                downloads={dbState.downloads}
-                reciters={reciters}
-                downloadProgressMap={downloadProgressMap}
-                onCancelAll={cancelAllDownloads}
-                onPlayQueue={(q, idx) => player.playQueue(q, idx)}
-                onOpenReciter={(reciterId, moshafId) =>
-                  navigate({ kind: "reciter", reciterId, moshafId })
-                }
-                onDeleteDownload={handleDeleteDownload}
-                onDeleteMoshafDownloads={handleDeleteMoshafDownloads}
-              />
-            )}
+              {activeView.kind === "downloads" && (
+                <DownloadsView
+                  downloads={dbState.downloads}
+                  reciters={reciters}
+                  downloadProgressMap={downloadProgressMap}
+                  onCancelAll={cancelAllDownloads}
+                  onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+                  onOpenReciter={(reciterId, moshafId) =>
+                    navigate({ kind: "reciter", reciterId, moshafId })
+                  }
+                  onDeleteDownload={handleDeleteDownload}
+                  onDeleteMoshafDownloads={handleDeleteMoshafDownloads}
+                />
+              )}
             </motion.div>
           </div>
         </main>
 
+        {/* Right Resize Handle */}
+        {rightPanelOpen && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize now playing panel"
+            onMouseDown={startResize("right")}
+            className="w-2.5 shrink-0 cursor-col-resize flex items-center justify-center group"
+          >
+            <div className="w-[2px] h-12 rounded-full bg-transparent group-hover:bg-[var(--accent-emerald)]/60 transition-colors" />
+          </div>
+        )}
+
         {/* Right "Now Playing" Panel */}
         <NowPlayingPanel
           open={rightPanelOpen}
+          width={panelWidths.right}
           currentTrack={player.state.currentTrack}
           reciter={playingReciter}
           queue={player.state.queue}
@@ -554,11 +712,21 @@ export function App() {
         onCreate={handleCreatePlaylist}
       />
 
-      <AppearanceDialog
-        open={appearanceOpen}
+      <SettingsDialog
+        open={settingsOpen}
         theme={theme}
-        onChange={setTheme}
-        onClose={() => setAppearanceOpen(false)}
+        systemSettings={systemSettings}
+        offlineMode={offlineMode}
+        downloadsCount={dbState.downloads.length}
+        downloadsTotalBytes={downloadsTotalBytes}
+        updateStatus={updateStatus}
+        checkingUpdate={checkingUpdate}
+        onThemeChange={setTheme}
+        onSystemSettingsChange={setSystemSettings}
+        onToggleOfflineMode={handleToggleOfflineMode}
+        onCheckForUpdates={() => handleCheckForUpdates(false)}
+        onOpenDownloads={() => navigate({ kind: "downloads" })}
+        onClose={() => setSettingsOpen(false)}
       />
 
       <ToastContainer toasts={toasts} />

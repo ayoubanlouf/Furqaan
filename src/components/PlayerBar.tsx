@@ -72,7 +72,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
       }}
     >
       {/* Left: Now Playing Info with Reciter Cover */}
-      <div className="w-[30%] min-w-[200px] flex items-center gap-3">
+      <div className="w-[30%] min-w-[200px] flex items-center gap-3 overflow-hidden">
         {track && surah ? (
           <>
             <ReciterCover
@@ -99,7 +99,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenReciter(track.reciterId, track.moshafId)}
-                className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline truncate block text-left cursor-pointer"
+                className="w-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline truncate block text-left cursor-pointer"
               >
                 {track.reciterName} · {track.moshafName}
               </button>
