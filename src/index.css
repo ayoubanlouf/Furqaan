@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #07090d;
+  --bg-surface: #0d1117;
+  --bg-elevated: #141a23;
+  --bg-hover: #1b2330;
+  --bg-glass: rgba(13, 17, 23, 0.82);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  --text-primary: #f3f5f8;
+  --text-secondary: #9aa4b2;
+  --text-muted: #6b7687;
+
+  --accent-emerald: #10b981;
+  --accent-emerald-hover: #34d399;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-gold: #d4a853;
+  --accent-gold-soft: rgba(212, 168, 83, 0.14);
+
+  color-scheme: dark;
+  accent-color: var(--accent-emerald);
+  scrollbar-color: #2a3342 transparent;
+  scrollbar-width: thin;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+::selection {
+  background-color: rgba(16, 185, 129, 0.32);
+  color: #ffffff;
+}
+
+.font-arabic {
+  font-family: "Amiri", "Traditional Arabic", serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile glass surface for player bar & sticky headers */
+.glass-surface {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* Custom range input styling */
+input[type="range"].furqaan-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].furqaan-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].furqaan-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  margin-top: -4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].furqaan-range:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+/* Native dialog styling */
+dialog.furqaan-dialog {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 0;
+  max-width: 440px;
+  width: calc(100% - 32px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  margin: auto;
+}
+
+dialog.furqaan-dialog::backdrop {
+  background: rgba(4, 6, 10, 0.72);
+  backdrop-filter: blur(6px);
+}
