@@ -13,10 +13,12 @@
     "windows": [
       {
         "title": "Furqaan",
-        "width": 1360,
-        "height": 860,
-        "minWidth": 960,
-        "minHeight": 640,
+        "width": 1140,
+        "height": 680,
+        "minWidth": 920,
+        "minHeight": 600,
+        "center": true,
+        "visible": false,
         "decorations": false
       }
     ],

@@ -1,10 +1,12 @@
 mod db;
 mod discord;
 mod downloads;
+mod window_state;
 
 use db::{init_db, DbState};
 use discord::DiscordRpcState;
 use downloads::DownloadManagerState;
+use window_state::WindowStateStore;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
@@ -45,6 +47,12 @@ pub fn run() {
             app.manage(DownloadManagerState::new());
             app.manage(TrayBehaviorState(AtomicBool::new(true)));
             app.manage(DiscordRpcState::new());
+            app.manage(WindowStateStore::new(&app_data));
+
+            if let Some(win) = app.get_webview_window("main") {
+                window_state::restore_window_state(&win, &app_data);
+                let _ = win.show();
+            }
 
             // Build Windows System Tray
             let show_item = MenuItem::with_id(app, "show", "Show Furqaan", true, None::<&str>)?;
@@ -65,6 +73,12 @@ pub fn run() {
                             }
                         }
                         "quit" => {
+                            if let Some(win) = app.get_webview_window("main") {
+                                if let Some(store) = app.try_state::<WindowStateStore>() {
+                                    store.update_from_window(&win);
+                                    store.save();
+                                }
+                            }
                             app.exit(0);
                         }
                         _ => {}
@@ -89,16 +103,37 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                let minimize_to_tray = window
-                    .app_handle()
-                    .try_state::<TrayBehaviorState>()
-                    .map(|s| s.0.load(Ordering::SeqCst))
-                    .unwrap_or(true);
-                if minimize_to_tray {
-                    api.prevent_close();
-                    let _ = window.hide();
+            let app = window.app_handle();
+            match event {
+                WindowEvent::Resized(_) | WindowEvent::Moved(_) => {
+                    if let Some(win) = app.get_webview_window(window.label()) {
+                        if let Some(store) = app.try_state::<WindowStateStore>() {
+                            store.update_from_window(&win);
+                        }
+                    }
                 }
+                WindowEvent::Focused(false) | WindowEvent::Destroyed => {
+                    if let Some(store) = app.try_state::<WindowStateStore>() {
+                        store.save();
+                    }
+                }
+                WindowEvent::CloseRequested { api, .. } => {
+                    if let Some(win) = app.get_webview_window(window.label()) {
+                        if let Some(store) = app.try_state::<WindowStateStore>() {
+                            store.update_from_window(&win);
+                            store.save();
+                        }
+                    }
+                    let minimize_to_tray = app
+                        .try_state::<TrayBehaviorState>()
+                        .map(|s| s.0.load(Ordering::SeqCst))
+                        .unwrap_or(true);
+                    if minimize_to_tray {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                }
+                _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![
