@@ -600,12 +600,15 @@ export function App() {
                   favoriteReciterIds={dbState.favoriteReciterIds}
                   offlineMode={offlineMode}
                   downloadedTrackKeys={downloadedTrackKeys}
+                  currentTrackKey={player.state.currentTrack?.trackKey ?? null}
+                  isPlaying={player.state.isPlaying}
                   onRetryLoad={loadCatalog}
                   onOpenReciter={(reciterId, moshafId) =>
                     navigate({ kind: "reciter", reciterId, moshafId })
                   }
                   onToggleFavoriteReciter={handleToggleFavoriteReciter}
                   onPlayTrack={player.playQueue}
+                  onTogglePlayPause={player.togglePlayPause}
                   onGoSearch={() => navigate({ kind: "search" })}
                 />
               )}

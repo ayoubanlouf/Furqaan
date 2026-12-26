@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Heart, Play, Sparkles } from "lucide-react";
+import { Heart, Pause, Play, Sparkles } from "lucide-react";
 import { SURAHS, SURAH_BY_NUMBER } from "../data/surahs";
 import { isFeaturedReciter, toTrackRef } from "../services/mp3quran";
 import { HistoryItem, Reciter, TrackRef } from "../types";
@@ -14,10 +14,13 @@ interface HomeViewProps {
   favoriteReciterIds: number[];
   offlineMode: boolean;
   downloadedTrackKeys: Set<string>;
+  currentTrackKey: string | null;
+  isPlaying: boolean;
   onRetryLoad: () => void;
   onOpenReciter: (reciterId: number, moshafId?: number) => void;
   onToggleFavoriteReciter: (reciterId: number) => void;
   onPlayTrack: (queue: TrackRef[], index: number, startAtSecs?: number) => void;
+  onTogglePlayPause: () => void;
   onGoSearch: () => void;
 }
 
@@ -31,10 +34,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   favoriteReciterIds,
   offlineMode,
   downloadedTrackKeys,
+  currentTrackKey,
+  isPlaying,
   onRetryLoad,
   onOpenReciter,
   onToggleFavoriteReciter,
   onPlayTrack,
+  onTogglePlayPause,
   onGoSearch,
 }) => {
   const [homeChip, setHomeChip] = useState<"all" | "full114" | "surahs">("all");
@@ -157,13 +163,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {history.slice(0, 6).map((item) => {
             const surah = SURAH_BY_NUMBER.get(item.surahNumber);
             if (!surah) return null;
+            const isActive = currentTrackKey === item.trackKey;
             return (
-              <motion.button
+              <motion.div
                 key={item.trackKey}
                 whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                type="button"
-                onClick={() => onPlayTrack([item], 0, item.positionSecs)}
+                onClick={() => onOpenReciter(item.reciterId, item.moshafId)}
                 className="group flex items-center gap-3 pr-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.04] overflow-hidden text-left transition-colors cursor-pointer"
               >
                 <ReciterCover
@@ -174,17 +179,39 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   className="rounded-none w-14 h-14"
                 />
                 <div className="min-w-0 flex-1 py-1.5">
-                  <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+                  <div
+                    className={`text-sm font-bold truncate ${
+                      isActive ? "text-[var(--accent-emerald)]" : "text-[var(--text-primary)]"
+                    }`}
+                  >
                     {surah.number}. {surah.transliteration}
                   </div>
                   <div className="text-xs text-[var(--text-secondary)] truncate">
                     {item.reciterName}
                   </div>
                 </div>
-                <div className="w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                  <Play className="w-4 h-4 fill-current ml-0.5" />
-                </div>
-              </motion.button>
+                <button
+                  type="button"
+                  aria-label={isActive && isPlaying ? "Pause" : `Play ${surah.transliteration}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isActive) {
+                      onTogglePlayPause();
+                    } else {
+                      onPlayTrack([item], 0, item.positionSecs);
+                    }
+                  }}
+                  className={`w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center shadow-lg transition-opacity shrink-0 cursor-pointer ${
+                    isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                  }`}
+                >
+                  {isActive && isPlaying ? (
+                    <Pause className="w-4 h-4 fill-current" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
+                  )}
+                </button>
+              </motion.div>
             );
           })}
         </section>
