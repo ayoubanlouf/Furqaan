@@ -2,6 +2,35 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadedTrack, RepeatMode, TrackRef } from "../types";
 import { dbRecordHistory, resolvePlayableUrl } from "../services/tauriBridge";
 
+const AUDIO_PREFS_KEY = "furqaan_audio_prefs_v1";
+
+function loadAudioPrefs(): { volume: number; isMuted: boolean; playbackRate: number } {
+  try {
+    const raw = localStorage.getItem(AUDIO_PREFS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as {
+        volume?: number;
+        isMuted?: boolean;
+        playbackRate?: number;
+      };
+      return {
+        volume:
+          typeof p.volume === "number"
+            ? Math.max(0, Math.min(1, p.volume))
+            : 0.85,
+        isMuted: Boolean(p.isMuted),
+        playbackRate:
+          typeof p.playbackRate === "number" && p.playbackRate > 0
+            ? p.playbackRate
+            : 1,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { volume: 0.85, isMuted: false, playbackRate: 1 };
+}
+
 export interface AudioPlayerState {
   currentTrack: TrackRef | null;
   queue: TrackRef[];
@@ -41,15 +70,29 @@ export function useAudioPlayer(
   const [isBuffering, setIsBuffering] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(0.85);
-  const [isMuted, setIsMuted] = useState(false);
-  const [playbackRate, setPlaybackRate] = useState(1);
+  const initialPrefs = useRef(loadAudioPrefs());
+  const [volume, setVolume] = useState(initialPrefs.current.volume);
+  const [isMuted, setIsMuted] = useState(initialPrefs.current.isMuted);
+  const [playbackRate, setPlaybackRate] = useState(
+    initialPrefs.current.playbackRate
+  );
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [error, setError] = useState<string | null>(null);
 
   const currentTrack = queueIndex >= 0 && queueIndex < queue.length ? queue[queueIndex] : null;
   const lastSavedRef = useRef<number>(0);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        AUDIO_PREFS_KEY,
+        JSON.stringify({ volume, isMuted, playbackRate })
+      );
+    } catch {
+      // ignore
+    }
+  }, [isMuted, playbackRate, volume]);
 
   // Initialize single Audio instance
   useEffect(() => {
