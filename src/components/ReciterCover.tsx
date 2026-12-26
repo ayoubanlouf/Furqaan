@@ -102,7 +102,7 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const palette = getReciterPalette(reciterId);
-  const resolvedUrl = imageUrl ?? getReciterPhotoUrl(reciterName);
+  const resolvedUrl = imageUrl ?? getReciterPhotoUrl(reciterId);
   const showImage = Boolean(resolvedUrl && !imgFailed);
 
   return (
@@ -116,7 +116,7 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
           alt={reciterName}
           loading="lazy"
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover object-top"
+          className="w-full h-full object-cover object-center"
         />
       ) : (
         <>

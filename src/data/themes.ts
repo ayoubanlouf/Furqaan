@@ -57,7 +57,7 @@ export function loadSavedTheme(): ThemeConfig {
           parsed.surface === "dark" ||
           parsed.surface === "light"
             ? parsed.surface
-            : "obscure",
+            : "dark",
         accent:
           parsed.accent === "emerald" ||
           parsed.accent === "gold" ||
@@ -72,7 +72,7 @@ export function loadSavedTheme(): ThemeConfig {
   } catch {
     // ignore
   }
-  return { surface: "obscure", accent: "emerald" };
+  return { surface: "dark", accent: "emerald" };
 }
 
 export function applyTheme(config: ThemeConfig): void {

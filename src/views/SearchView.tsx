@@ -87,7 +87,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               onClick={() => setFilter(tab.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                 filter === tab.id
-                  ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
+                  ? "bg-[var(--accent-emerald)] text-[var(--accent-contrast)]"
                   : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
               }`}
             >

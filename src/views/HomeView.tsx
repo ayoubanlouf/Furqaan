@@ -137,7 +137,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => setHomeChip(chip.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                 homeChip === chip.id
-                  ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
+                  ? "bg-[var(--accent-emerald)] text-[var(--accent-contrast)]"
                   : "bg-white/[0.07] text-[var(--text-primary)] hover:bg-white/[0.12]"
               }`}
             >

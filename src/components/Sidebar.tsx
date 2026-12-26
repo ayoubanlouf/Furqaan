@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Download, Heart, Library, Plus } from "lucide-react";
 import { Playlist, Reciter, ViewPage } from "../types";
 import { PlaylistMosaicCover, ReciterCover } from "./ReciterCover";
@@ -126,19 +127,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* User Playlists */}
+        <AnimatePresence initial={false}>
         {filter !== "reciters" &&
           playlists.map((pl) => {
             const isActive =
               activeView.kind === "playlist" && activeView.playlistId === pl.id;
             return (
-              <button
+              <motion.button
                 key={pl.id}
+                layout
+                initial={{ opacity: 0, x: -14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ type: "spring", stiffness: 380, damping: 28 }}
                 type="button"
                 onClick={() =>
                   onNavigate({ kind: "playlist", playlistId: pl.id })
                 }
-                className={`w-full flex items-center gap-3 p-2 rounded-xl transition-colors cursor-pointer ${
-                  isActive ? "bg-[var(--bg-hover)]" : "hover:bg-white/[0.04]"
+                className={`w-full flex items-center gap-3 p-2 rounded-xl border transition-colors cursor-pointer ${
+                  isActive
+                    ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/30"
+                    : "border-transparent hover:bg-white/[0.04]"
                 }`}
               >
                 <PlaylistMosaicCover tracks={pl.tracks} sizeClass="w-11 h-11 rounded-xl" />
@@ -150,22 +159,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     Playlist · {pl.tracks.length}
                   </div>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
+        </AnimatePresence>
 
         {/* Followed Reciters */}
+        <AnimatePresence initial={false}>
         {filter !== "playlists" &&
           favoriteReciters.map((r) => {
             const isActive =
               activeView.kind === "reciter" && activeView.reciterId === r.id;
             return (
-              <button
+              <motion.button
                 key={r.id}
+                layout
+                initial={{ opacity: 0, x: -14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ type: "spring", stiffness: 380, damping: 28 }}
                 type="button"
                 onClick={() => onNavigate({ kind: "reciter", reciterId: r.id })}
-                className={`w-full flex items-center gap-3 p-2 rounded-xl transition-colors cursor-pointer ${
-                  isActive ? "bg-[var(--bg-hover)]" : "hover:bg-white/[0.04]"
+                className={`w-full flex items-center gap-3 p-2 rounded-xl border transition-colors cursor-pointer ${
+                  isActive
+                    ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/30"
+                    : "border-transparent hover:bg-white/[0.04]"
                 }`}
               >
                 <ReciterCover
@@ -183,9 +201,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     Reciter · {r.maxSurahs} Surahs
                   </div>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
+        </AnimatePresence>
       </div>
     </aside>
   );

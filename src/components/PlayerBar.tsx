@@ -150,7 +150,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             onClick={onTogglePlay}
             disabled={!track}
             aria-label={player.isPlaying ? "Pause" : "Play"}
-            className="w-9 h-9 rounded-full bg-white hover:scale-105 text-[#04110b] flex items-center justify-center transition-transform active:scale-95 disabled:opacity-40 cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] hover:scale-105 text-[var(--accent-contrast)] flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-md"
           >
             {player.isBuffering ? (
               <Loader2 className="w-4 h-4 animate-spin" />

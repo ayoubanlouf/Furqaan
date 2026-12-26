@@ -88,7 +88,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           className="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer"
           title="Furqaan"
         >
-          <div className="w-8 h-8 rounded-xl bg-[var(--accent-emerald-soft)] border border-[rgba(16,185,129,0.35)] flex items-center justify-center">
+          <div
+            className="w-8 h-8 rounded-xl bg-[var(--accent-emerald-soft)] border flex items-center justify-center transition-colors"
+            style={{ borderColor: "var(--accent-emerald)" }}
+          >
             <svg
               width="17"
               height="17"
@@ -141,7 +144,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           title="Home"
           className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
             activeView.kind === "home"
-              ? "bg-[var(--bg-hover)] border-[var(--border-strong)] text-[var(--text-primary)]"
+              ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)] text-[var(--accent-emerald)]"
               : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           }`}
         >
@@ -166,7 +169,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               }
             }}
             placeholder="What surah or reciter do you want to play?"
-            className="w-full h-10 pl-10 pr-16 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] focus:border-[var(--accent-emerald)] outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors"
+            className="w-full h-10 pl-10 pr-16 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] focus:border-[var(--accent-emerald)] focus:ring-2 focus:ring-[var(--accent-emerald-soft)] outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
           />
           {globalQuery ? (
             <button

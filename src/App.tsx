@@ -54,7 +54,9 @@ export function App() {
   const [navStack, setNavStack] = useState<ViewPage[]>([{ kind: "home" }]);
   const [navIndex, setNavIndex] = useState(0);
   const [globalQuery, setGlobalQuery] = useState("");
-  const [offlineMode, setOfflineMode] = useState(false);
+  const [offlineMode, setOfflineMode] = useState(
+    () => typeof navigator !== "undefined" && !navigator.onLine
+  );
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
@@ -78,6 +80,22 @@ export function App() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onOffline = () => {
+      setOfflineMode(true);
+      pushToast("No internet connection — switched to Offline Mode");
+    };
+    const onOnline = () => {
+      pushToast("Internet connection restored");
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [pushToast]);
 
   useEffect(() => {
     if (scrollContainerRef.current) {
@@ -250,6 +268,37 @@ export function App() {
     pushToast("Cleared offline recitation");
   };
 
+  const handleToggleOfflineMode = useCallback(async () => {
+    if (!offlineMode) {
+      setOfflineMode(true);
+      pushToast("Offline Mode enabled");
+      return;
+    }
+
+    // User is trying to turn Offline Mode OFF — verify internet connection first
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      pushToast("No internet connection — staying in Offline Mode");
+      return;
+    }
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch(
+        "https://www.mp3quran.net/api/v3/reciters?language=eng",
+        { method: "HEAD", cache: "no-store", signal: controller.signal }
+      );
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("Offline");
+      setOfflineMode(false);
+      pushToast("Back online");
+      if (reciters.length === 0) {
+        loadCatalog();
+      }
+    } catch {
+      pushToast("Still offline — cannot disable Offline Mode");
+    }
+  }, [loadCatalog, offlineMode, pushToast, reciters.length]);
+
   const currentReciter =
     activeView.kind === "reciter"
       ? reciters.find((r) => r.id === activeView.reciterId) ?? null
@@ -286,12 +335,7 @@ export function App() {
         onForward={goForward}
         onNavigate={navigate}
         onGlobalQueryChange={setGlobalQuery}
-        onToggleOfflineMode={() => {
-          setOfflineMode((o) => {
-            pushToast(!o ? "Offline Mode enabled" : "Offline Mode disabled");
-            return !o;
-          });
-        }}
+        onToggleOfflineMode={handleToggleOfflineMode}
         onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
         onOpenAppearance={() => setAppearanceOpen(true)}
       />
