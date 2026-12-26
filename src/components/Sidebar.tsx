@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Download, Heart, Library, Pin, Play, Plus } from "lucide-react";
+import { Download, Heart, Library, Pause, Pin, Play, Plus } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { toTrackRef } from "../services/mp3quran";
-import { Playlist, Reciter, TrackRef, ViewPage } from "../types";
+import { HistoryItem, Playlist, Reciter, TrackRef, ViewPage } from "../types";
 import { ContextMenuTarget } from "./ContextMenu";
 import { PlaylistMosaicCover, ReciterCover } from "./ReciterCover";
 
@@ -16,8 +16,12 @@ interface SidebarProps {
   favoriteTracks: TrackRef[];
   downloadsCount: number;
   pinnedKeys: Set<string>;
+  currentTrack: TrackRef | null;
+  isPlaying: boolean;
+  history: HistoryItem[];
   onOpenCreatePlaylist: () => void;
-  onPlayQueue: (queue: TrackRef[], startIndex: number) => void;
+  onPlayQueue: (queue: TrackRef[], startIndex: number, startAtSecs?: number) => void;
+  onTogglePlayPause: () => void;
   onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
@@ -30,8 +34,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   favoriteTracks,
   downloadsCount,
   pinnedKeys,
+  currentTrack,
+  isPlaying,
+  history,
   onOpenCreatePlaylist,
   onPlayQueue,
+  onTogglePlayPause,
   onOpenContextMenu,
 }) => {
   const [filter, setFilter] = useState<"all" | "playlists" | "surahs">("all");
@@ -128,17 +136,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <div className="relative w-11 h-11 rounded-xl bg-[var(--accent-emerald-soft)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
             <Heart className="w-4 h-4 text-[var(--accent-emerald)] fill-current group-hover:opacity-0 transition-opacity" />
-            {favoriteTracks.length > 0 && (
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPlayQueue(favoriteTracks, 0);
-                }}
-                className="absolute inset-0 rounded-xl bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Play className="w-4 h-4 fill-current ml-0.5" />
-              </span>
-            )}
+            {favoriteTracks.length > 0 && (() => {
+              const likedSet = new Set(favoriteTracks.map((t) => t.trackKey));
+              const isLikedPlaying = Boolean(
+                currentTrack && likedSet.has(currentTrack.trackKey)
+              );
+              return (
+                <span
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isLikedPlaying) {
+                      onTogglePlayPause();
+                    } else {
+                      onPlayQueue(favoriteTracks, 0);
+                    }
+                  }}
+                  className="absolute inset-0 rounded-xl bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  {isLikedPlaying && isPlaying ? (
+                    <Pause className="w-4 h-4 fill-current" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
+                  )}
+                </span>
+              );
+            })()}
           </div>
           <div className="min-w-0 text-left">
             <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
@@ -216,17 +238,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         tracks={pl.tracks}
                         sizeClass="w-11 h-11 rounded-xl"
                       />
-                      {pl.tracks.length > 0 && (
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onPlayQueue(pl.tracks, 0);
-                          }}
-                          className="absolute inset-0 rounded-xl bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <Play className="w-4 h-4 fill-current ml-0.5" />
-                        </span>
-                      )}
+                      {pl.tracks.length > 0 && (() => {
+                        const plSet = new Set(pl.tracks.map((t) => t.trackKey));
+                        const isPlActive = Boolean(
+                          currentTrack && plSet.has(currentTrack.trackKey)
+                        );
+                        return (
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isPlActive) {
+                                onTogglePlayPause();
+                                return;
+                              }
+                              const last = history.find((h) => plSet.has(h.trackKey));
+                              if (last) {
+                                const idx = pl.tracks.findIndex(
+                                  (t) => t.trackKey === last.trackKey
+                                );
+                                if (idx >= 0) {
+                                  onPlayQueue(pl.tracks, idx, last.positionSecs);
+                                  return;
+                                }
+                              }
+                              onPlayQueue(pl.tracks, 0);
+                            }}
+                            className="absolute inset-0 rounded-xl bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            {isPlActive && isPlaying ? (
+                              <Pause className="w-4 h-4 fill-current" />
+                            ) : (
+                              <Play className="w-4 h-4 fill-current ml-0.5" />
+                            )}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <div className="min-w-0 flex-1 text-left">
                       <div className="flex items-center gap-1.5">
@@ -281,22 +327,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       size="sm"
                       rounded="full"
                     />
-                    {primary && (
-                      <span
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onPlayQueue(
-                            primary.surahList.map((s) =>
+                    {primary && (() => {
+                      const isRecActive = currentTrack?.reciterId === r.id;
+                      return (
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isRecActive) {
+                              onTogglePlayPause();
+                              return;
+                            }
+                            const tracks = primary.surahList.map((s) =>
                               toTrackRef(r, primary, s)
-                            ),
-                            0
-                          );
-                        }}
-                        className="absolute inset-0 rounded-full bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <Play className="w-4 h-4 fill-current ml-0.5" />
-                      </span>
-                    )}
+                            );
+                            const last = history.find(
+                              (h) => h.reciterId === r.id && h.moshafId === primary.id
+                            );
+                            if (last) {
+                              const idx = tracks.findIndex(
+                                (t) => t.trackKey === last.trackKey
+                              );
+                              if (idx >= 0) {
+                                onPlayQueue(tracks, idx, last.positionSecs);
+                                return;
+                              }
+                            }
+                            onPlayQueue(tracks, 0);
+                          }}
+                          className="absolute inset-0 rounded-full bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          {isRecActive && isPlaying ? (
+                            <Pause className="w-4 h-4 fill-current" />
+                          ) : (
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
+                          )}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <div className="min-w-0 flex-1 text-left">
                     <div className="flex items-center gap-1.5">

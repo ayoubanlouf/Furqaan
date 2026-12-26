@@ -604,8 +604,12 @@ export function App() {
           favoriteTracks={dbState.favoriteTracks}
           downloadsCount={dbState.downloads.length}
           pinnedKeys={pinnedKeys}
+          currentTrack={player.state.currentTrack}
+          isPlaying={player.state.isPlaying}
+          history={dbState.history}
           onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
-          onPlayQueue={(q, idx) => player.playQueue(q, idx)}
+          onPlayQueue={(q, idx, secs) => player.playQueue(q, idx, secs)}
+          onTogglePlayPause={player.togglePlayPause}
           onOpenContextMenu={handleOpenContextMenu}
         />
 
