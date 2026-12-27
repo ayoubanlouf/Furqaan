@@ -205,13 +205,42 @@ export function App() {
     const onOnline = () => {
       pushToast("Internet connection restored");
     };
+    const onFocus = () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setOfflineMode(true);
+      }
+    };
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
+    window.addEventListener("focus", onFocus);
     return () => {
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("focus", onFocus);
     };
   }, [pushToast]);
+
+  const checkAndEnableOfflineIfDisconnected = useCallback(async () => {
+    if (offlineMode) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setOfflineMode(true);
+      pushToast("No internet connection — switched to Offline Mode");
+      return;
+    }
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(
+        "https://www.mp3quran.net/api/v3/reciters?language=eng",
+        { method: "HEAD", cache: "no-store", signal: controller.signal }
+      );
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("Offline");
+    } catch {
+      setOfflineMode(true);
+      pushToast("No internet connection — switched to Offline Mode");
+    }
+  }, [offlineMode, pushToast]);
 
   useEffect(() => {
     if (scrollContainerRef.current) {
@@ -373,7 +402,11 @@ export function App() {
     [dbState.favoriteReciterIds]
   );
 
-  const player = useAudioPlayer(downloadsMap, refreshDb);
+  const player = useAudioPlayer(
+    downloadsMap,
+    refreshDb,
+    checkAndEnableOfflineIfDisconnected
+  );
 
   // Sync Discord Rich Presence with current playback
   useEffect(() => {

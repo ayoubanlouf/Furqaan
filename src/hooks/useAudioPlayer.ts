@@ -105,7 +105,8 @@ export function formatTime(seconds: number): string {
 
 export function useAudioPlayer(
   downloadsMap: Map<string, DownloadedTrack>,
-  onHistoryUpdated?: () => void
+  onHistoryUpdated?: () => void,
+  onStreamError?: () => void
 ) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
@@ -258,14 +259,15 @@ export function useAudioPlayer(
             setIsBuffering(false);
             dbRecordHistory(track, startAtSecs).then(() => onHistoryUpdated?.());
           })
-          .catch((err: unknown) => {
+          .catch(() => {
             setIsPlaying(false);
             setIsBuffering(false);
-            setError(err instanceof Error ? err.message : "Unable to play audio");
+            setError("Audio stream unavailable. Check your connection or play a downloaded surah.");
+            onStreamError?.();
           });
       });
     },
-    [downloadsMap, isMuted, onHistoryUpdated, playbackRate, volume]
+    [downloadsMap, isMuted, onHistoryUpdated, onStreamError, playbackRate, volume]
   );
 
   const playQueue = useCallback(
@@ -480,6 +482,7 @@ export function useAudioPlayer(
       setIsBuffering(false);
       setIsPlaying(false);
       setError("Audio stream unavailable. Check your connection or play a downloaded surah.");
+      onStreamError?.();
     };
 
     audio.addEventListener("timeupdate", onTimeUpdate);
@@ -497,7 +500,7 @@ export function useAudioPlayer(
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
     };
-  }, [currentTrack, persistSession, playNext]);
+  }, [currentTrack, onStreamError, persistSession, playNext]);
 
   // Windows hardware media keys & SMTC overlay (navigator.mediaSession)
   useEffect(() => {
