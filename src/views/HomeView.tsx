@@ -5,6 +5,7 @@ import { SURAHS, SURAH_BY_NUMBER } from "../data/surahs";
 import { isFeaturedReciter, toTrackRef } from "../services/mp3quran";
 import { HistoryItem, Reciter, TrackRef } from "../types";
 import { ReciterCover } from "../components/ReciterCover";
+import { useI18n } from "../i18n";
 
 interface HomeViewProps {
   reciters: Reciter[];
@@ -44,6 +45,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onGoSearch,
 }) => {
   const [homeChip, setHomeChip] = useState<"all" | "full114" | "surahs">("all");
+  const { t } = useI18n();
 
   const visibleReciters = offlineMode
     ? reciters.filter((r) =>
@@ -132,9 +134,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="flex items-center gap-2">
           {(
             [
-              { id: "all", label: "All" },
-              { id: "full114", label: "Full 114 Surahs" },
-              { id: "surahs", label: "Surahs" },
+              { id: "all", label: t("all") },
+              { id: "full114", label: t("full114") },
+              { id: "surahs", label: t("surahs") },
             ] as const
           ).map((chip) => (
             <button
@@ -153,7 +155,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
-          {reciters.length} Reciters · 114 Surahs
+          {reciters.length} {t("reciters")} · 114 {t("surahs")}
         </span>
       </div>
 
@@ -224,7 +226,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[var(--accent-gold)]" />
               <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
-                {offlineMode ? "Downloaded Reciters" : "Featured Reciters"}
+                {offlineMode ? t("offlineLibrary") : t("featuredReciters")}
               </h2>
             </div>
             <button
@@ -232,7 +234,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={onGoSearch}
               className="text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              Show all ({filteredByChip.length})
+              {t("showAll")} ({filteredByChip.length})
             </button>
           </div>
 

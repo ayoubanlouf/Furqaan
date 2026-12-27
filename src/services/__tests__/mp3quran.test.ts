@@ -83,7 +83,8 @@ describe("mp3quran catalog helpers", () => {
           relative_path: "mostafa_ismaeel/",
           file_formats: "mp3",
         },
-      ]
+      ],
+      []
     );
 
     expect(merged).toHaveLength(3);

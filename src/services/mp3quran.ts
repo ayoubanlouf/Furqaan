@@ -1,6 +1,7 @@
 import { Moshaf, Reciter, TrackRef } from "../types";
+import extraRecitersData from "../data/extraReciters.json";
 
-const CACHE_KEY = "furqaan_reciters_cache_v2";
+const CACHE_KEY = "furqaan_reciters_cache_v3";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface RawMoshaf {
@@ -51,6 +52,13 @@ const FEATURED_KEYWORDS = [
   "baleela",
   "qatami",
   "luhaidan",
+  "musaad",
+  "nafis",
+  "diban",
+  "qazabri",
+  "islam",
+  "kurdi",
+  "balushi",
 ];
 
 export function normalizeReciterName(name: string): string {
@@ -105,7 +113,8 @@ export function toTrackRef(reciter: Reciter, moshaf: Moshaf, surahNumber: number
 export function mergeReciterCatalog(
   engList: RawReciter[],
   arList: RawReciter[],
-  quranicAudioList: RawQuranicAudioQari[] = []
+  quranicAudioList: RawQuranicAudioQari[] = [],
+  extraList: Reciter[] = extraRecitersData as Reciter[]
 ): Reciter[] {
   const arMap = new Map<number, string>();
   for (const r of arList) {
@@ -181,6 +190,17 @@ export function mergeReciterCatalog(
       ],
       maxSurahs: 114,
     });
+  }
+
+  for (const extra of extraList) {
+    const normEn = normalizeReciterName(extra.name);
+    const normAr = normalizeArabicName(extra.nameAr);
+    if ((normEn && seenEn.has(normEn)) || (normAr && seenAr.has(normAr))) {
+      continue;
+    }
+    if (normEn) seenEn.add(normEn);
+    if (normAr) seenAr.add(normAr);
+    baseReciters.push(extra);
   }
 
   return baseReciters;

@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { ACCENT_OPTIONS, SURFACE_OPTIONS, ThemeConfig } from "../data/themes";
+import { LANGUAGE_OPTIONS, useI18n } from "../i18n";
 
 export interface SystemSettings {
   launchOnStartup: boolean;
@@ -60,6 +61,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   onClose,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const { lang, setLang, t } = useI18n();
   const [tab, setTab] = useState<"appearance" | "system" | "storage" | "about">(
     "appearance"
   );
@@ -93,7 +95,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
               id="settings-title"
               className="text-lg font-bold text-[var(--text-primary)]"
             >
-              Settings
+              {t("settings")}
             </h2>
           </div>
           <button
@@ -110,10 +112,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         <div className="flex items-center gap-1.5 flex-wrap border-b border-[var(--border-subtle)] pb-3">
           {(
             [
-              { id: "appearance", label: "Appearance", icon: Palette },
-              { id: "system", label: "System", icon: Monitor },
-              { id: "storage", label: "Storage", icon: HardDrive },
-              { id: "about", label: "Updates & Info", icon: Info },
+              { id: "appearance", label: t("appearance"), icon: Palette },
+              { id: "system", label: t("system"), icon: Monitor },
+              { id: "storage", label: t("storage"), icon: HardDrive },
+              { id: "about", label: t("updatesInfo"), icon: Info },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -140,7 +142,40 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           <div className="space-y-5">
             <div className="space-y-2.5">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Surface Mode
+                {t("language")}
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                {LANGUAGE_OPTIONS.map((opt) => {
+                  const active = lang === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setLang(opt.id)}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                        active
+                          ? "border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--text-primary)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-bold">{opt.nativeName}</div>
+                        <div className="text-[10px] text-[var(--text-muted)]">
+                          {opt.label}
+                        </div>
+                      </div>
+                      {active && (
+                        <Check className="w-3.5 h-3.5 text-[var(--accent-emerald)] shrink-0" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {t("surfaceMode")}
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 {SURFACE_OPTIONS.map((opt) => {

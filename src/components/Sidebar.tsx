@@ -6,6 +6,7 @@ import { toTrackRef } from "../services/mp3quran";
 import { HistoryItem, Playlist, Reciter, TrackRef, ViewPage } from "../types";
 import { ContextMenuTarget } from "./ContextMenu";
 import { PlaylistMosaicCover, ReciterCover } from "./ReciterCover";
+import { useI18n } from "../i18n";
 
 interface SidebarProps {
   width: number;
@@ -43,6 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenContextMenu,
 }) => {
   const [filter, setFilter] = useState<"all" | "playlists" | "surahs">("all");
+  const { t } = useI18n();
 
   // Combine playlists & followed reciters (premade playlists), sorted with pinned items on top
   const sortedCollections = useMemo(() => {
@@ -83,18 +85,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
         >
           <Library className="w-5 h-5" />
-          <span className="text-sm font-bold tracking-tight">Your Library</span>
+          <span className="text-sm font-bold tracking-tight">{t("yourLibrary")}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenCreatePlaylist}
-          title="Create Playlist"
-          aria-label="Create Playlist"
+          title={t("createPlaylist")}
+          aria-label={t("createPlaylist")}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Create</span>
+          <span>{t("create")}</span>
         </button>
       </div>
 
@@ -102,9 +104,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="px-4 pb-3 flex items-center gap-1.5">
         {(
           [
-            { id: "all", label: "All" },
-            { id: "playlists", label: "Playlists" },
-            { id: "surahs", label: "Surahs" },
+            { id: "all", label: t("all") },
+            { id: "playlists", label: t("playlists") },
+            { id: "surahs", label: t("surahs") },
           ] as const
         ).map((chip) => (
           <button

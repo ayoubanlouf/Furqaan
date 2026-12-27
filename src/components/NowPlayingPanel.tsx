@@ -15,6 +15,7 @@ import {
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { Reciter, TrackRef } from "../types";
 import { getReciterPalette, ReciterCover } from "./ReciterCover";
+import { useI18n } from "../i18n";
 
 interface NowPlayingPanelProps {
   open: boolean;
@@ -58,6 +59,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
   onClearQueue,
 }) => {
   const [tab, setTab] = useState<"now" | "queue">("now");
+  const { t } = useI18n();
 
   if (!open) return null;
 
@@ -105,7 +107,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
             }`}
           >
             <ListOrdered className="w-3 h-3" />
-            Queue ({queue.length})
+            {t("queue")} ({queue.length})
           </button>
         </div>
 

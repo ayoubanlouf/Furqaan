@@ -1,0 +1,377 @@
+import React, { createContext, useContext, useEffect, useState } from "react";
+
+export type AppLanguage = "en" | "ar" | "fr";
+
+export const LANGUAGE_OPTIONS: {
+  id: AppLanguage;
+  label: string;
+  nativeName: string;
+  dir: "ltr" | "rtl";
+}[] = [
+  { id: "en", label: "English", nativeName: "English", dir: "ltr" },
+  { id: "ar", label: "Arabic", nativeName: "العربية", dir: "rtl" },
+  { id: "fr", label: "French", nativeName: "Français", dir: "ltr" },
+];
+
+const LANG_STORAGE_KEY = "furqaan_language_v1";
+
+export function loadSavedLanguage(): AppLanguage {
+  try {
+    const raw = localStorage.getItem(LANG_STORAGE_KEY);
+    if (raw === "ar" || raw === "fr" || raw === "en") return raw;
+  } catch {
+    // ignore
+  }
+  return "en";
+}
+
+const TRANSLATIONS = {
+  en: {
+    // TopBar
+    home: "Home",
+    searchPlaceholder: "What surah or reciter do you want to play?",
+    settings: "Settings",
+    togglePanel: "Toggle Now Playing & Queue",
+    offlineMode: "Offline Mode",
+    online: "Online",
+    goBack: "Go back",
+    goForward: "Go forward",
+    minimize: "Minimize",
+    maximize: "Maximize",
+    restore: "Restore",
+    close: "Close",
+
+    // Sidebar
+    yourLibrary: "Your Library",
+    create: "Create",
+    all: "All",
+    playlists: "Playlists",
+    reciters: "Reciters",
+    surahs: "Surahs",
+    likedSurahs: "Liked Surahs",
+    offlineLibrary: "Offline Library",
+    downloaded: "downloaded",
+    playlist: "Playlist",
+    reciter: "Reciter",
+    pinned: "Pinned",
+
+    // Home
+    full114: "Full 114 Surahs",
+    featuredReciters: "Featured Reciters",
+    allReciters: "All Reciters",
+    showAll: "Show all",
+    showLess: "Show less",
+    recentlyPlayed: "Recently Played",
+    quickPicks: "Quick Picks",
+    moshafs: "Moshafs",
+    moshaf: "Moshaf",
+
+    // PlayerBar & NowPlaying
+    nothingPlaying: "Nothing playing yet",
+    nothingPlayingHint:
+      "Pick any reciter or surah to see cover art, recitation details, and queue.",
+    selectToListen: "Select a reciter and surah to begin listening",
+    nowPlaying: "Now Playing",
+    queue: "Queue",
+    clearQueue: "Clear",
+    upNext: "Up Next",
+    addToPlaylist: "Add to playlist",
+    playbackSpeed: "Playback speed",
+    mute: "Mute",
+    unmute: "Unmute",
+    shuffle: "Shuffle",
+    repeat: "Repeat",
+    play: "Play",
+    pause: "Pause",
+    resume: "Resume",
+    playAll: "Play All",
+    previous: "Previous",
+    next: "Next",
+
+    // Settings
+    appearance: "Appearance",
+    system: "System",
+    storage: "Storage",
+    updatesInfo: "Updates & Info",
+    language: "Language",
+    surfaceMode: "Surface Mode",
+    accentColor: "Accent Color",
+    launchOnStartup: "Launch Furqaan on Windows startup",
+    launchOnStartupDesc: "Automatically start in the background when you sign in.",
+    minimizeToTray: "Minimize to system tray on close",
+    minimizeToTrayDesc: "Keep audio playing in the tray instead of exiting.",
+    discordRpc: "Discord Rich Presence",
+    discordRpcDesc: "Show the surah and reciter you are listening to on Discord.",
+    offlineModeSetting: "Offline Mode",
+    offlineModeDesc: "Only play downloaded surahs from your local library.",
+    checkForUpdates: "Check for Updates",
+    checkingUpdates: "Checking...",
+    openDownloads: "Manage Downloads",
+    keyboardShortcuts: "Keyboard Shortcuts",
+
+    // Views & Actions
+    downloadAll: "Download All",
+    download: "Download",
+    removeDownload: "Remove Download",
+    favorite: "Favorite",
+    unfavorite: "Unfavorite",
+    noResults: "No matching surahs or reciters found.",
+    didYouMean: "Closest matches",
+    searchHint: "Search by surah name, number, or reciter",
+    createPlaylist: "Create Playlist",
+    deletePlaylist: "Delete Playlist",
+    pinToTop: "Pin to Top",
+    unpin: "Unpin",
+    addToQueue: "Add to Queue",
+    playNext: "Play Next",
+  },
+  ar: {
+    // TopBar
+    home: "الرئيسية",
+    searchPlaceholder: "ما السورة أو القارئ الذي تود الاستماع إليه؟",
+    settings: "الإعدادات",
+    togglePanel: "إظهار أو إخفاء قائمة التشغيل",
+    offlineMode: "وضع عدم الاتصال",
+    online: "متصل",
+    goBack: "رجوع",
+    goForward: "تقدم",
+    minimize: "تصغير",
+    maximize: "تكبير",
+    restore: "استعادة",
+    close: "إغلاق",
+
+    // Sidebar
+    yourLibrary: "مكتبتك",
+    create: "إنشاء",
+    all: "الكل",
+    playlists: "قوائم التشغيل",
+    reciters: "القراء",
+    surahs: "السور",
+    likedSurahs: "السور المفضلة",
+    offlineLibrary: "التنزيلات",
+    downloaded: "محمّلة",
+    playlist: "قائمة تشغيل",
+    reciter: "قارئ",
+    pinned: "مثبّت",
+
+    // Home
+    full114: "المصحف كاملًا (١١٤ سورة)",
+    featuredReciters: "قرّاء مختارون",
+    allReciters: "جميع القرّاء",
+    showAll: "عرض الكل",
+    showLess: "عرض أقل",
+    recentlyPlayed: "استُمِع إليها مؤخرًا",
+    quickPicks: "اختيارات سريعة",
+    moshafs: "مصاحف",
+    moshaf: "مصحف",
+
+    // PlayerBar & NowPlaying
+    nothingPlaying: "لا يوجد تشغيل حاليًا",
+    nothingPlayingHint:
+      "اختر أي قارئ أو سورة لعرض التفاصيل وقائمة الانتظار.",
+    selectToListen: "اختر قارئًا وسورة لبدء الاستماع",
+    nowPlaying: "قيد التشغيل",
+    queue: "قائمة الانتظار",
+    clearQueue: "مسح",
+    upNext: "التالي",
+    addToPlaylist: "إضافة إلى قائمة تشغيل",
+    playbackSpeed: "سرعة التلاوة",
+    mute: "كتم الصوت",
+    unmute: "إلغاء الكتم",
+    shuffle: "تشغيل عشوائي",
+    repeat: "تكرار",
+    play: "تشغيل",
+    pause: "إيقاف مؤقت",
+    resume: "استئناف",
+    playAll: "تشغيل الكل",
+    previous: "السابق",
+    next: "التالي",
+
+    // Settings
+    appearance: "المظهر",
+    system: "النظام",
+    storage: "التخزين",
+    updatesInfo: "التحديثات والمعلومات",
+    language: "اللغة",
+    surfaceMode: "نمط الواجهة",
+    accentColor: "لون التمييز",
+    launchOnStartup: "تشغيل فرقان عند بدء ويندوز",
+    launchOnStartupDesc: "يبدأ تلقائيًا عند تسجيل الدخول.",
+    minimizeToTray: "التصغير إلى شريط المهام عند الإغلاق",
+    minimizeToTrayDesc: "إبقاء التلاوة مستمرة في الخلفية بدل إغلاق التطبيق.",
+    discordRpc: "حالة ديسكورد (Rich Presence)",
+    discordRpcDesc: "عرض السورة والقارئ على ملفك الشخصي في ديسكورد.",
+    offlineModeSetting: "وضع عدم الاتصال",
+    offlineModeDesc: "تشغيل السور المحمّلة محليًا فقط.",
+    checkForUpdates: "التحقق من التحديثات",
+    checkingUpdates: "جارٍ التحقق...",
+    openDownloads: "إدارة التنزيلات",
+    keyboardShortcuts: "اختصارات لوحة المفاتيح",
+
+    // Views & Actions
+    downloadAll: "تنزيل الكل",
+    download: "تنزيل",
+    removeDownload: "حذف التنزيل",
+    favorite: "إضافة للمفضلة",
+    unfavorite: "إزالة من المفضلة",
+    noResults: "لم يتم العثور على سور أو قرّاء مطابقين.",
+    didYouMean: "أقرب النتائج",
+    searchHint: "ابحث باسم السورة أو رقمها أو اسم القارئ",
+    createPlaylist: "إنشاء قائمة تشغيل",
+    deletePlaylist: "حذف القائمة",
+    pinToTop: "تثبيت في الأعلى",
+    unpin: "إلغاء التثبيت",
+    addToQueue: "إضافة إلى قائمة الانتظار",
+    playNext: "تشغيل تاليًا",
+  },
+  fr: {
+    // TopBar
+    home: "Accueil",
+    searchPlaceholder: "Quelle sourate ou quel réciteur écouter ?",
+    settings: "Paramètres",
+    togglePanel: "Afficher/masquer le panneau de lecture",
+    offlineMode: "Hors ligne",
+    online: "En ligne",
+    goBack: "Retour",
+    goForward: "Avancer",
+    minimize: "Réduire",
+    maximize: "Agrandir",
+    restore: "Restaurer",
+    close: "Fermer",
+
+    // Sidebar
+    yourLibrary: "Bibliothèque",
+    create: "Créer",
+    all: "Tout",
+    playlists: "Playlists",
+    reciters: "Réciteurs",
+    surahs: "Sourates",
+    likedSurahs: "Sourates aimées",
+    offlineLibrary: "Hors ligne",
+    downloaded: "téléchargées",
+    playlist: "Playlist",
+    reciter: "Réciteur",
+    pinned: "Épinglé",
+
+    // Home
+    full114: "Coran complet (114 sourates)",
+    featuredReciters: "Réciteurs à la une",
+    allReciters: "Tous les réciteurs",
+    showAll: "Tout afficher",
+    showLess: "Réduire",
+    recentlyPlayed: "Écoutés récemment",
+    quickPicks: "Accès rapide",
+    moshafs: "Récitations",
+    moshaf: "Récitation",
+
+    // PlayerBar & NowPlaying
+    nothingPlaying: "Aucune lecture en cours",
+    nothingPlayingHint:
+      "Choisissez un réciteur ou une sourate pour voir les détails et la file d'attente.",
+    selectToListen: "Sélectionnez un réciteur et une sourate",
+    nowPlaying: "Lecture en cours",
+    queue: "File d'attente",
+    clearQueue: "Vider",
+    upNext: "À suivre",
+    addToPlaylist: "Ajouter à une playlist",
+    playbackSpeed: "Vitesse de lecture",
+    mute: "Couper le son",
+    unmute: "Réactiver le son",
+    shuffle: "Aléatoire",
+    repeat: "Répéter",
+    play: "Lire",
+    pause: "Pause",
+    resume: "Reprendre",
+    playAll: "Tout lire",
+    previous: "Précédent",
+    next: "Suivant",
+
+    // Settings
+    appearance: "Apparence",
+    system: "Système",
+    storage: "Stockage",
+    updatesInfo: "Mises à jour & Infos",
+    language: "Langue",
+    surfaceMode: "Thème de surface",
+    accentColor: "Couleur d'accentuation",
+    launchOnStartup: "Lancer Furqaan au démarrage de Windows",
+    launchOnStartupDesc: "Démarre automatiquement à l'ouverture de session.",
+    minimizeToTray: "Réduire dans la zone de notification",
+    minimizeToTrayDesc: "Poursuivre la lecture en arrière-plan à la fermeture.",
+    discordRpc: "Discord Rich Presence",
+    discordRpcDesc: "Afficher la sourate et le réciteur en cours sur Discord.",
+    offlineModeSetting: "Mode hors ligne",
+    offlineModeDesc: "Lire uniquement les sourates téléchargées localement.",
+    checkForUpdates: "Vérifier les mises à jour",
+    checkingUpdates: "Vérification...",
+    openDownloads: "Gérer les téléchargements",
+    keyboardShortcuts: "Raccourcis clavier",
+
+    // Views & Actions
+    downloadAll: "Tout télécharger",
+    download: "Télécharger",
+    removeDownload: "Supprimer",
+    favorite: "Favori",
+    unfavorite: "Retirer des favoris",
+    noResults: "Aucune sourate ou réciteur trouvé.",
+    didYouMean: "Résultats les plus proches",
+    searchHint: "Rechercher par sourate, numéro ou réciteur",
+    createPlaylist: "Créer une playlist",
+    deletePlaylist: "Supprimer la playlist",
+    pinToTop: "Épingler en haut",
+    unpin: "Désépingler",
+    addToQueue: "Ajouter à la file",
+    playNext: "Lire ensuite",
+  },
+} as const;
+
+export type TranslationKey = keyof typeof TRANSLATIONS.en;
+
+interface I18nContextValue {
+  lang: AppLanguage;
+  dir: "ltr" | "rtl";
+  setLang: (lang: AppLanguage) => void;
+  t: (key: TranslationKey) => string;
+}
+
+const I18nContext = createContext<I18nContextValue>({
+  lang: "en",
+  dir: "ltr",
+  setLang: () => {},
+  t: (key) => TRANSLATIONS.en[key],
+});
+
+export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [lang, setLangState] = useState<AppLanguage>(loadSavedLanguage);
+  const dir = lang === "ar" ? "rtl" : "ltr";
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // ignore
+    }
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+  }, [dir, lang]);
+
+  const setLang = (next: AppLanguage) => {
+    setLangState(next);
+  };
+
+  const t = (key: TranslationKey): string => {
+    return TRANSLATIONS[lang][key] ?? TRANSLATIONS.en[key];
+  };
+
+  return (
+    <I18nContext.Provider value={{ lang, dir, setLang, t }}>
+      {children}
+    </I18nContext.Provider>
+  );
+};
+
+export function useI18n() {
+  return useContext(I18nContext);
+}

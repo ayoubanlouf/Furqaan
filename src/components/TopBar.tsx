@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { isTauriRuntime } from "../services/tauriBridge";
 import { ViewPage } from "../types";
+import { useI18n } from "../i18n";
 
 interface TopBarProps {
   canGoBack: boolean;
@@ -51,6 +52,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inTauri = isTauriRuntime();
+  const { t } = useI18n();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -120,7 +122,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onBack}
             disabled={!canGoBack}
-            aria-label="Go back"
+            aria-label={t("goBack")}
             className="w-8 h-8 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -129,7 +131,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onForward}
             disabled={!canGoForward}
-            aria-label="Go forward"
+            aria-label={t("goForward")}
             className="w-8 h-8 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer transition-colors"
           >
             <ChevronRight className="w-4 h-4" />
@@ -142,8 +144,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => onNavigate({ kind: "home" })}
-          aria-label="Home"
-          title="Home"
+          aria-label={t("home")}
+          title={t("home")}
           className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
             activeView.kind === "home"
               ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)] text-[var(--accent-emerald)]"
@@ -170,7 +172,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onNavigate({ kind: "search" });
               }
             }}
-            placeholder="What surah or reciter do you want to play?"
+            placeholder={t("searchPlaceholder")}
             className="w-full h-10 pl-10 pr-16 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] focus:border-[var(--accent-emerald)] focus:ring-2 focus:ring-[var(--accent-emerald-soft)] outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
           />
           {globalQuery ? (
@@ -200,7 +202,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="h-8 px-3 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/45 text-[var(--accent-gold)]"
           >
             <WifiOff className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Offline</span>
+            <span className="hidden lg:inline">{t("offlineMode")}</span>
           </button>
         )}
 
@@ -220,8 +222,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          title="Settings"
-          aria-label="Settings"
+          title={t("settings")}
+          aria-label={t("settings")}
           className="w-8 h-8 rounded-full border bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
         >
           <Settings className="w-4 h-4" />
@@ -231,8 +233,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={onToggleRightPanel}
           aria-pressed={rightPanelOpen}
-          title="Toggle Now Playing Panel"
-          aria-label="Toggle Now Playing Panel"
+          title={t("togglePanel")}
+          aria-label={t("togglePanel")}
           className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
             rightPanelOpen
               ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/50 text-[var(--accent-emerald)]"

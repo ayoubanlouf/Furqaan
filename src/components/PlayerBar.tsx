@@ -22,6 +22,7 @@ import { AudioPlayerState, formatTime } from "../hooks/useAudioPlayer";
 import { TrackRef } from "../types";
 import { ContextMenuTarget } from "./ContextMenu";
 import { ReciterCover } from "./ReciterCover";
+import { useI18n } from "../i18n";
 
 interface PlayerBarProps {
   player: AudioPlayerState;
@@ -65,6 +66,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   onOpenContextMenu,
 }) => {
   const [speedOpen, setSpeedOpen] = useState(false);
+  const { lang, t } = useI18n();
   const speedRef = useRef<HTMLDivElement | null>(null);
   const track = player.currentTrack;
   const surah = track ? SURAH_BY_NUMBER.get(track.surahNumber) : null;
@@ -111,7 +113,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                  {surah.number}. {surah.transliteration}
+                  {surah.number}. {lang === "ar" ? surah.nameAr : surah.transliteration}
                 </span>
                 {isCurrentDownloaded && (
                   <span
@@ -119,7 +121,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                     className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)] shrink-0"
                   >
                     <CheckCircle2 className="w-3 h-3" />
-                    Offline
+                    {t("offlineMode")}
                   </span>
                 )}
               </div>
