@@ -17,6 +17,8 @@ export interface SystemSettings {
   launchOnStartup: boolean;
   minimizeToTray: boolean;
   discordRpc: boolean;
+  autoCheckUpdates: boolean;
+  autoInstallUpdates: boolean;
 }
 
 interface SettingsDialogProps {
@@ -398,6 +400,52 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                   ? t("checkingUpdates")
                   : t("checkForUpdates")}
               </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                <div>
+                  <div className="text-sm font-semibold text-[var(--text-primary)]">
+                    {t("autoCheckUpdates")}
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {t("autoCheckUpdatesDesc")}
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={systemSettings.autoCheckUpdates}
+                  onChange={(e) =>
+                    onSystemSettingsChange({
+                      ...systemSettings,
+                      autoCheckUpdates: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                <div>
+                  <div className="text-sm font-semibold text-[var(--text-primary)]">
+                    {t("autoInstallUpdates")}
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {t("autoInstallUpdatesDesc")}
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={systemSettings.autoInstallUpdates}
+                  onChange={(e) =>
+                    onSystemSettingsChange({
+                      ...systemSettings,
+                      autoInstallUpdates: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                />
+              </label>
             </div>
 
             <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">

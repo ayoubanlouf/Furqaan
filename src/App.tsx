@@ -63,12 +63,20 @@ function loadSystemSettings(): SystemSettings {
         launchOnStartup: p.launchOnStartup ?? true,
         minimizeToTray: p.minimizeToTray ?? true,
         discordRpc: p.discordRpc ?? true,
+        autoCheckUpdates: p.autoCheckUpdates ?? true,
+        autoInstallUpdates: p.autoInstallUpdates ?? false,
       };
     }
   } catch {
     // ignore
   }
-  return { launchOnStartup: true, minimizeToTray: true, discordRpc: true };
+  return {
+    launchOnStartup: true,
+    minimizeToTray: true,
+    discordRpc: true,
+    autoCheckUpdates: true,
+    autoInstallUpdates: false,
+  };
 }
 
 function loadPanelWidths(): { left: number; right: number } {
@@ -218,10 +226,17 @@ export function App() {
         const res = await checkForAppUpdate();
         if (res.available && res.version) {
           setCheckingUpdate(false);
-          setInstallingUpdate(true);
-          setUpdateStatus(`Downloading & installing v${res.version}...`);
-          pushToast(`Furqaan v${res.version} available — downloading & installing...`);
-          await res.install?.();
+          if (!silent || systemSettings.autoInstallUpdates) {
+            setInstallingUpdate(true);
+            setUpdateStatus(`Downloading & installing v${res.version}...`);
+            pushToast(`Furqaan v${res.version} available — downloading & installing...`);
+            await res.install?.();
+          } else {
+            setUpdateStatus(
+              `Update v${res.version} available — click Check for Updates to install`
+            );
+            pushToast(`Furqaan v${res.version} is available (Settings → Updates)`);
+          }
         } else {
           setUpdateStatus("You are on the latest version.");
           if (!silent) pushToast("Furqaan is up to date");
@@ -234,12 +249,14 @@ export function App() {
         setInstallingUpdate(false);
       }
     },
-    [pushToast]
+    [pushToast, systemSettings.autoInstallUpdates]
   );
 
   useEffect(() => {
-    handleCheckForUpdates(true);
-  }, [handleCheckForUpdates]);
+    if (systemSettings.autoCheckUpdates) {
+      handleCheckForUpdates(true);
+    }
+  }, [handleCheckForUpdates, systemSettings.autoCheckUpdates]);
 
   const startResize = (side: "left" | "right") => (e: React.MouseEvent) => {
     e.preventDefault();

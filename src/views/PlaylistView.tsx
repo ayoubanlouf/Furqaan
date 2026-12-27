@@ -76,7 +76,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   return (
     <div className="pb-16">
       <header
-        className="px-6 md:px-8 pt-8 pb-6 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-end justify-between gap-4"
+        className="px-6 md:px-8 pt-8 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4"
         style={{
           backgroundImage:
             "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
@@ -154,6 +154,8 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
           </button>
         </div>
       </header>
+
+      <div className="mx-6 md:mx-8 h-px bg-[var(--border-subtle)]" />
 
       <div className="px-6 md:px-8 pt-5">
         {playlist.tracks.length === 0 ? (

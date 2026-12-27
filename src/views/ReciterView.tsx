@@ -136,7 +136,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
     <div className="pb-16">
       {/* Artist / Reciter Hero with Ambient Color Bleed */}
       <header
-        className="relative px-6 pt-7 pb-6 border-b border-[var(--border-subtle)] space-y-5 overflow-hidden"
+        className="relative px-6 pt-7 pb-6 space-y-5 overflow-hidden"
         style={{
           background:
             "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
@@ -266,6 +266,8 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
           </div>
         )}
       </header>
+
+      <div className="mx-6 h-px bg-[var(--border-subtle)]" />
 
       {/* Surah Filter + List */}
       <div className="px-6 pt-5 space-y-4">

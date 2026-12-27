@@ -163,6 +163,10 @@ const TRANSLATIONS = {
     shortcutSearch: "Search",
     shortcutSeek: "Seek ±10s",
     shortcutMute: "Mute",
+    autoCheckUpdates: "Check for updates on startup",
+    autoCheckUpdatesDesc: "Checks a tiny manifest file on launch without downloading installers.",
+    autoInstallUpdates: "Download & install updates automatically",
+    autoInstallUpdatesDesc: "Automatically download and install new versions (~38 MB) in the background.",
   },
   ar: {
     // TopBar
@@ -301,6 +305,10 @@ const TRANSLATIONS = {
     shortcutSearch: "بحث",
     shortcutSeek: "تقديم / ترجيع ١٠ ثوانٍ",
     shortcutMute: "كتم الصوت",
+    autoCheckUpdates: "التحقق من التحديثات عند التشغيل",
+    autoCheckUpdatesDesc: "يفحص ملفًا صغيرًا جدًا عند التشغيل دون تنزيل التحديث تلقائيًا.",
+    autoInstallUpdates: "تنزيل التحديثات وتثبيتها تلقائيًا",
+    autoInstallUpdatesDesc: "تنزيل الإصدارات الجديدة وتثبيتها تلقائيًا في الخلفية (~38 ميجابايت).",
   },
   fr: {
     // TopBar
@@ -439,6 +447,10 @@ const TRANSLATIONS = {
     shortcutSearch: "Rechercher",
     shortcutSeek: "Avancer / Reculer 10s",
     shortcutMute: "Muet",
+    autoCheckUpdates: "Vérifier les mises à jour au démarrage",
+    autoCheckUpdatesDesc: "Vérifie uniquement le manifeste au lancement sans télécharger l'installateur.",
+    autoInstallUpdates: "Télécharger et installer automatiquement",
+    autoInstallUpdatesDesc: "Télécharge et installe les nouvelles versions (~38 Mo) en arrière-plan.",
   },
 } as const;
 
