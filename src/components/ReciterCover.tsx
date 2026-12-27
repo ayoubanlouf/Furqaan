@@ -108,7 +108,7 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
   return (
     <div
       className={`relative overflow-hidden shrink-0 border border-[var(--border-subtle)] flex items-center justify-center select-none ${SIZE_CLASSES[size]} ${ROUNDED_CLASSES[rounded]} ${className}`}
-      style={{ background: palette.bg }}
+      style={{ background: showImage ? "var(--bg-surface)" : palette.bg }}
     >
       {showImage ? (
         <img
@@ -116,7 +116,7 @@ export const ReciterCover: React.FC<ReciterCoverProps> = ({
           alt={reciterName}
           loading="lazy"
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-cover object-center scale-[1.03]"
         />
       ) : (
         <>
