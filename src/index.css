@@ -24,11 +24,11 @@
 }
 
 :root[data-surface="dark"] {
-  --bg-canvas: #0c0f16;
-  --bg-surface: #131822;
-  --bg-elevated: #1a2130;
-  --bg-hover: #222b3d;
-  --bg-glass: rgba(19, 24, 34, 0.84);
+  --bg-canvas: #090c10;
+  --bg-surface: #101419;
+  --bg-elevated: #161b22;
+  --bg-hover: #1e242d;
+  --bg-glass: rgba(16, 20, 25, 0.86);
   --bg-pill: rgba(255, 255, 255, 0.08);
   --bg-pill-hover: rgba(255, 255, 255, 0.14);
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -42,15 +42,6 @@
   --accent-gold-soft: rgba(212, 168, 83, 0.15);
 
   color-scheme: dark;
-  scrollbar-color: #303a4d transparent;
-}
-
-:root[data-runtime="web"][data-surface="dark"] {
-  --bg-canvas: #090c10;
-  --bg-surface: #101419;
-  --bg-elevated: #161b22;
-  --bg-hover: #1e242d;
-  --bg-glass: rgba(16, 20, 25, 0.86);
   scrollbar-color: #2b323c transparent;
 }
 

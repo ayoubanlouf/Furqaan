@@ -104,10 +104,15 @@ export const WebsiteDownloadPage: React.FC<WebsiteDownloadPageProps> = ({
               Checking latest release...
             </span>
           ) : release ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10b981]/15 border border-[#10b981]/30 text-xs font-bold text-[#34d399]">
+            <button
+              type="button"
+              onClick={onOpenChangelog}
+              title="View release notes"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10b981]/15 hover:bg-[#10b981]/25 border border-[#10b981]/30 text-xs font-bold text-[#34d399] transition-colors cursor-pointer"
+            >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Latest: {release.tag_name}
-            </span>
+            </button>
           ) : null}
         </div>
 

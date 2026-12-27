@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 export type WebsiteRoute = "home" | "download" | "changelog" | "about" | "play";
@@ -14,6 +14,18 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
   onNavigate,
   children,
 }) => {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => setScrolled(el.scrollTop > 16);
+    onScroll();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
   const linkClass = (route: WebsiteRoute) =>
     `text-sm font-medium transition-colors cursor-pointer ${
       activeRoute === route
@@ -23,6 +35,7 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
 
   return (
     <div
+      ref={scrollRef}
       id="website-scroll"
       className="h-screen overflow-y-auto bg-[#090c10] text-[#f3f5f8] flex flex-col selection:bg-[#10b981]/30"
       style={{
@@ -30,8 +43,14 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
           "radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.14) 0%, rgba(245, 158, 11, 0.04) 45%, transparent 75%)",
       }}
     >
-      {/* Sticky Glass Navbar */}
-      <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-[#090c10]/80 border-b border-white/[0.06]">
+      {/* Seamless Navbar at top; glass + border appears on scroll */}
+      <header
+        className={`sticky top-0 z-40 w-full border-b transition-all duration-200 ${
+          scrolled
+            ? "backdrop-blur-md bg-[#090c10]/85 border-white/[0.07]"
+            : "bg-transparent border-transparent"
+        }`}
+      >
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -62,13 +81,6 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
               className={`hidden sm:inline ${linkClass("download")}`}
             >
               Download
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("/changelog")}
-              className={`hidden md:inline ${linkClass("changelog")}`}
-            >
-              Changelog
             </button>
             <button
               type="button"
