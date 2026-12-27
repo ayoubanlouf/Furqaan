@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/furqaan-icon.svg" width="96" height="96" alt="Furqaan Logo" />
   <h1>Furqaan</h1>
-  <p><strong>A lightweight, Spotify-inspired Quran audio player built with Rust (Tauri v2) and React.</strong></p>
+  <p><strong>A fast, lightweight, ad-free Quran audio player for desktop.</strong></p>
   <p>
     <a href="https://github.com/ayoubanlouf/Furqaan/releases/latest">Download for Windows</a> •
     <a href="#features">Features</a> •
@@ -16,13 +16,12 @@
 
 ## Features
 
-- **246+ Reciters & 114 Surahs:** Full catalog powered by MP3Quran.net (plus QuranicAudio in desktop mode), complete with multiple *Moshafs / Riwayat* per reciter and **225+ curated reciter portraits** bundled locally.
-- **3-Column Bento Workspace:** Resizable **Your Library** sidebar, responsive **Home / Search / Reciter / Playlist** center view, and toggleable **Now Playing & Queue** inspector panel.
-- **3-Level Offline Downloads:** Concurrent Rust download manager (`reqwest` + `tokio`) for downloading a **single surah**, an **entire playlist**, or **all 114 surahs** of a reciter—stored locally with SQLite persistence.
-- **Auto-Offline Detection:** Automatically switches to Offline Mode when disconnected and verifies connectivity before switching back online.
-- **2-Axis Theme System:** Mix and match **3 Surface Modes** (*Obscure*, *Dark*, *Light*) with **6 Accent Colors** (*Emerald*, *Gold*, *Crimson*, *Sapphire*, *Violet*, *Teal*).
-- **Phonetic & Fuzzy Search:** Instant English/Arabic search with smart closest-match suggestions (e.g., `luhaidan` → *Mohammed Al-Lohaidan*, `yaseen` → *Ya-Sin*).
-- **Native Windows Integration:** Custom frameless dark titlebar, **System Tray** background playback, **Launch on Startup**, **Minimize to Tray on Close**, single-instance lock, and automatic updates via GitHub Releases.
+- **320+ Reciters & All 114 Surahs:** Browse and stream from a comprehensive Quran catalog with multiple *Moshafs / Riwayat* per reciter.
+- **Offline Listening:** Download individual surahs, entire playlists, or a reciter's full 114 surahs for offline playback, with automatic offline mode when disconnected.
+- **Playlists, Favorites & Queue Management:** Create custom playlists, pin favorite reciters and collections, reorder your playback queue, and resume right where you left off.
+- **Smart Multilingual Search:** Search by surah or reciter in English or Arabic with typo- and transliteration-tolerant matching.
+- **Customizable Themes & Languages:** Choose between *Obscure*, *Dark*, and *Light* surfaces with 6 accent colors, and switch between **English**, **العربية (RTL)**, and **Français**.
+- **Native Windows Integration:** Background system tray playback, hardware media key & lock-screen overlay support, Discord Rich Presence, launch on startup, and automatic updates.
 
 ## Keyboard Shortcuts
 
