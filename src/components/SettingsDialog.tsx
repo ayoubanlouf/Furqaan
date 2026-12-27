@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ACCENT_OPTIONS, SURFACE_OPTIONS, ThemeConfig } from "../data/themes";
 import { LANGUAGE_OPTIONS, useI18n } from "../i18n";
+import { isTauriRuntime } from "../services/tauriBridge";
 
 export interface SystemSettings {
   launchOnStartup: boolean;
@@ -66,6 +67,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const { lang, setLang, t } = useI18n();
+  const inTauri = isTauriRuntime();
   const [tab, setTab] = useState<"appearance" | "system" | "storage" | "about">(
     "appearance"
   );
@@ -256,71 +258,75 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 
         {tab === "system" && (
           <div className="space-y-3">
-            <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
-              <div>
-                <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  {t("launchOnStartup")}
-                </div>
-                <div className="text-xs text-[var(--text-muted)]">
-                  {t("launchOnStartupDesc")}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={systemSettings.launchOnStartup}
-                onChange={(e) =>
-                  onSystemSettingsChange({
-                    ...systemSettings,
-                    launchOnStartup: e.target.checked,
-                  })
-                }
-                className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
-              />
-            </label>
+            {inTauri && (
+              <>
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                  <div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">
+                      {t("launchOnStartup")}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)]">
+                      {t("launchOnStartupDesc")}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={systemSettings.launchOnStartup}
+                    onChange={(e) =>
+                      onSystemSettingsChange({
+                        ...systemSettings,
+                        launchOnStartup: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                  />
+                </label>
 
-            <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
-              <div>
-                <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  {t("minimizeToTray")}
-                </div>
-                <div className="text-xs text-[var(--text-muted)]">
-                  {t("minimizeToTrayDesc")}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={systemSettings.minimizeToTray}
-                onChange={(e) =>
-                  onSystemSettingsChange({
-                    ...systemSettings,
-                    minimizeToTray: e.target.checked,
-                  })
-                }
-                className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
-              />
-            </label>
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                  <div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">
+                      {t("minimizeToTray")}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)]">
+                      {t("minimizeToTrayDesc")}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={systemSettings.minimizeToTray}
+                    onChange={(e) =>
+                      onSystemSettingsChange({
+                        ...systemSettings,
+                        minimizeToTray: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                  />
+                </label>
 
-            <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
-              <div>
-                <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  {t("discordRpc")}
-                </div>
-                <div className="text-xs text-[var(--text-muted)]">
-                  {t("discordRpcDesc")}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={systemSettings.discordRpc}
-                onChange={(e) =>
-                  onSystemSettingsChange({
-                    ...systemSettings,
-                    discordRpc: e.target.checked,
-                  })
-                }
-                className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
-              />
-            </label>
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                  <div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">
+                      {t("discordRpc")}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)]">
+                      {t("discordRpcDesc")}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={systemSettings.discordRpc}
+                    onChange={(e) =>
+                      onSystemSettingsChange({
+                        ...systemSettings,
+                        discordRpc: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                  />
+                </label>
+              </>
+            )}
 
             <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
               <div className="flex items-center gap-2.5">
@@ -376,77 +382,98 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 
         {tab === "about" && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-bold text-[var(--text-primary)]">
-                  Furqaan v1.0.2
+            {inTauri ? (
+              <>
+                <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-bold text-[var(--text-primary)]">
+                      Furqaan v1.0.2
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                      {updateStatus ?? t("autoUpdateHint")}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={checkingUpdate || installingUpdate}
+                    onClick={onCheckForUpdates}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${checkingUpdate || installingUpdate ? "animate-spin" : ""}`}
+                    />
+                    {installingUpdate
+                      ? "Installing..."
+                      : checkingUpdate
+                      ? t("checkingUpdates")
+                      : t("checkForUpdates")}
+                  </button>
                 </div>
-                <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {updateStatus ?? t("autoUpdateHint")}
+
+                <div className="space-y-2.5">
+                  <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                    <div>
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">
+                        {t("autoCheckUpdates")}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        {t("autoCheckUpdatesDesc")}
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={systemSettings.autoCheckUpdates}
+                      onChange={(e) =>
+                        onSystemSettingsChange({
+                          ...systemSettings,
+                          autoCheckUpdates: e.target.checked,
+                        })
+                      }
+                      className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                    <div>
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">
+                        {t("autoInstallUpdates")}
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        {t("autoInstallUpdatesDesc")}
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={systemSettings.autoInstallUpdates}
+                      onChange={(e) =>
+                        onSystemSettingsChange({
+                          ...systemSettings,
+                          autoInstallUpdates: e.target.checked,
+                        })
+                      }
+                      className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                    />
+                  </label>
                 </div>
+              </>
+            ) : (
+              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)]">
+                    Furqaan Web Player
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Always up to date in your browser. Want tray &amp; desktop media keys?
+                  </div>
+                </div>
+                <a
+                  href="/download"
+                  className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold shrink-0"
+                >
+                  Get Windows App
+                </a>
               </div>
-              <button
-                type="button"
-                disabled={checkingUpdate || installingUpdate}
-                onClick={onCheckForUpdates}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${checkingUpdate || installingUpdate ? "animate-spin" : ""}`}
-                />
-                {installingUpdate
-                  ? "Installing..."
-                  : checkingUpdate
-                  ? t("checkingUpdates")
-                  : t("checkForUpdates")}
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
-                <div>
-                  <div className="text-sm font-semibold text-[var(--text-primary)]">
-                    {t("autoCheckUpdates")}
-                  </div>
-                  <div className="text-xs text-[var(--text-muted)]">
-                    {t("autoCheckUpdatesDesc")}
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={systemSettings.autoCheckUpdates}
-                  onChange={(e) =>
-                    onSystemSettingsChange({
-                      ...systemSettings,
-                      autoCheckUpdates: e.target.checked,
-                    })
-                  }
-                  className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
-                <div>
-                  <div className="text-sm font-semibold text-[var(--text-primary)]">
-                    {t("autoInstallUpdates")}
-                  </div>
-                  <div className="text-xs text-[var(--text-muted)]">
-                    {t("autoInstallUpdatesDesc")}
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={systemSettings.autoInstallUpdates}
-                  onChange={(e) =>
-                    onSystemSettingsChange({
-                      ...systemSettings,
-                      autoInstallUpdates: e.target.checked,
-                    })
-                  }
-                  className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
-                />
-              </label>
-            </div>
+            )}
 
             <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">

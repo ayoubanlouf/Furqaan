@@ -123,27 +123,159 @@ export async function dbRecordHistory(track: TrackRef, positionSecs: number): Pr
   await invoke("db_record_history", { track, positionSecs });
 }
 
+const WEB_AUDIO_CACHE = "furqaan-offline-audio-v1";
+const webDownloadListeners = new Set<(evt: DownloadProgressEvent) => void>();
+let webDownloadAbort: AbortController | null = null;
+
+function emitWebProgress(evt: DownloadProgressEvent) {
+  for (const fn of webDownloadListeners) {
+    fn(evt);
+  }
+}
+
 export async function dbDeleteDownload(trackKey: string): Promise<void> {
-  if (!isTauriRuntime()) return;
+  if (!isTauriRuntime()) {
+    const s = getWebState();
+    const target = s.downloads.find((d) => d.trackKey === trackKey);
+    s.downloads = s.downloads.filter((d) => d.trackKey !== trackKey);
+    saveWebState(s);
+    if (target && typeof caches !== "undefined") {
+      try {
+        const cache = await caches.open(WEB_AUDIO_CACHE);
+        await cache.delete(target.filePath);
+      } catch {
+        // ignore cache errors
+      }
+    }
+    return;
+  }
   await invoke("db_delete_download", { trackKey });
 }
 
 export async function dbDeleteMoshafDownloads(reciterId: number, moshafId: number): Promise<void> {
-  if (!isTauriRuntime()) return;
+  if (!isTauriRuntime()) {
+    const s = getWebState();
+    const removed = s.downloads.filter(
+      (d) => d.reciterId === reciterId && d.moshafId === moshafId
+    );
+    s.downloads = s.downloads.filter(
+      (d) => !(d.reciterId === reciterId && d.moshafId === moshafId)
+    );
+    saveWebState(s);
+    if (typeof caches !== "undefined") {
+      try {
+        const cache = await caches.open(WEB_AUDIO_CACHE);
+        await Promise.all(removed.map((d) => cache.delete(d.filePath)));
+      } catch {
+        // ignore
+      }
+    }
+    return;
+  }
   await invoke("db_delete_moshaf_downloads", { reciterId, moshafId });
 }
 
 export async function downloadTracks(tracks: TrackRef[]): Promise<void> {
   if (!isTauriRuntime()) {
-    // In pure browser preview, trigger standard file download for single track
-    if (tracks.length === 1) {
-      const t = tracks[0];
-      const a = document.createElement("a");
-      a.href = buildSurahAudioUrl(t.serverUrl, t.surahNumber);
-      a.download = `${String(t.surahNumber).padStart(3, "0")}.mp3`;
-      a.target = "_blank";
-      a.click();
+    if (typeof caches === "undefined") return;
+    webDownloadAbort = new AbortController();
+    const signal = webDownloadAbort.signal;
+    const cache = await caches.open(WEB_AUDIO_CACHE);
+
+    for (const t of tracks) {
+      const url = buildSurahAudioUrl(t.serverUrl, t.surahNumber);
+      emitWebProgress({
+        trackKey: t.trackKey,
+        downloadedBytes: 0,
+        totalBytes: null,
+        status: "queued",
+        filePath: null,
+        error: null,
+      });
+      if (signal.aborted) {
+        emitWebProgress({
+          trackKey: t.trackKey,
+          downloadedBytes: 0,
+          totalBytes: null,
+          status: "cancelled",
+          filePath: null,
+          error: null,
+        });
+        continue;
+      }
+      try {
+        const res = await fetch(url, { signal, mode: "cors" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const totalHeader = res.headers.get("content-length");
+        const totalBytes = totalHeader ? Number(totalHeader) : null;
+        const reader = res.body?.getReader();
+        const chunks: Uint8Array[] = [];
+        let downloaded = 0;
+
+        if (reader) {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              downloaded += value.byteLength;
+              emitWebProgress({
+                trackKey: t.trackKey,
+                downloadedBytes: downloaded,
+                totalBytes,
+                status: "downloading",
+                filePath: null,
+                error: null,
+              });
+            }
+          }
+        }
+
+        const blob = new Blob(chunks as BlobPart[], { type: "audio/mpeg" });
+        const sizeBytes = blob.size || downloaded;
+        await cache.put(
+          url,
+          new Response(blob, {
+            status: 200,
+            headers: { "Content-Type": "audio/mpeg", "Content-Length": String(sizeBytes) },
+          })
+        );
+
+        const s = getWebState();
+        s.downloads = [
+          {
+            trackKey: t.trackKey,
+            reciterId: t.reciterId,
+            moshafId: t.moshafId,
+            surahNumber: t.surahNumber,
+            filePath: url,
+            sizeBytes,
+            downloadedAt: String(Date.now()),
+          },
+          ...s.downloads.filter((d) => d.trackKey !== t.trackKey),
+        ];
+        saveWebState(s);
+
+        emitWebProgress({
+          trackKey: t.trackKey,
+          downloadedBytes: sizeBytes,
+          totalBytes: sizeBytes,
+          status: "completed",
+          filePath: url,
+          error: null,
+        });
+      } catch (err) {
+        emitWebProgress({
+          trackKey: t.trackKey,
+          downloadedBytes: 0,
+          totalBytes: null,
+          status: signal.aborted ? "cancelled" : "error",
+          filePath: null,
+          error: err instanceof Error ? err.message : "Download failed",
+        });
+      }
     }
+    webDownloadAbort = null;
     return;
   }
   await invoke("download_tracks", {
@@ -158,7 +290,10 @@ export async function downloadTracks(tracks: TrackRef[]): Promise<void> {
 }
 
 export async function cancelAllDownloads(): Promise<void> {
-  if (!isTauriRuntime()) return;
+  if (!isTauriRuntime()) {
+    webDownloadAbort?.abort();
+    return;
+  }
   await invoke("cancel_all_downloads");
 }
 
@@ -166,7 +301,10 @@ export async function listenDownloadProgress(
   handler: (evt: DownloadProgressEvent) => void
 ): Promise<UnlistenFn> {
   if (!isTauriRuntime()) {
-    return () => {};
+    webDownloadListeners.add(handler);
+    return () => {
+      webDownloadListeners.delete(handler);
+    };
   }
   return listen<DownloadProgressEvent>("download-progress", (e) => handler(e.payload));
 }
@@ -176,6 +314,29 @@ export function resolvePlayableUrl(track: TrackRef, localFilePath?: string): str
     return convertFileSrc(localFilePath);
   }
   return buildSurahAudioUrl(track.serverUrl, track.surahNumber);
+}
+
+export async function resolvePlayableUrlAsync(
+  track: TrackRef,
+  localFilePath?: string
+): Promise<{ url: string; isObjectUrl: boolean }> {
+  if (localFilePath && isTauriRuntime()) {
+    return { url: convertFileSrc(localFilePath), isObjectUrl: false };
+  }
+  const remoteUrl = buildSurahAudioUrl(track.serverUrl, track.surahNumber);
+  if (localFilePath && !isTauriRuntime() && typeof caches !== "undefined") {
+    try {
+      const cache = await caches.open(WEB_AUDIO_CACHE);
+      const match = await cache.match(localFilePath);
+      if (match) {
+        const blob = await match.blob();
+        return { url: URL.createObjectURL(blob), isObjectUrl: true };
+      }
+    } catch {
+      // fall back to remote URL
+    }
+  }
+  return { url: remoteUrl, isObjectUrl: false };
 }
 
 export async function syncAutostartSetting(enabled: boolean): Promise<void> {

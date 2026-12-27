@@ -4,6 +4,7 @@ import {
   Download,
   Heart,
   Loader2,
+  MoreHorizontal,
   Pause,
   Play,
   Search,
@@ -136,6 +137,14 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
     <div className="pb-16">
       {/* Artist / Reciter Hero with Ambient Color Bleed */}
       <header
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onOpenContextMenu(e.clientX, e.clientY, {
+            kind: "reciter",
+            reciter,
+          });
+        }}
         className="relative px-6 pt-7 pb-6 space-y-5 overflow-hidden"
         style={{
           background:
@@ -241,6 +250,22 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                 <Heart
                   className={`w-4 h-4 ${isFavoriteReciter ? "fill-current" : ""}`}
                 />
+              </button>
+
+              <button
+                type="button"
+                aria-label="More reciter options"
+                title="More options"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  onOpenContextMenu(rect.left, rect.bottom + 6, {
+                    kind: "reciter",
+                    reciter,
+                  });
+                }}
+                className="p-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                <MoreHorizontal className="w-4 h-4" />
               </button>
             </div>
           </div>

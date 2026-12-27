@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, Download, Pause, Play, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, MoreHorizontal, Pause, Play, Trash2 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { DownloadProgressEvent, HistoryItem, Playlist, TrackRef } from "../types";
 import { ContextMenuTarget } from "../components/ContextMenu";
@@ -76,6 +76,14 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   return (
     <div className="pb-16">
       <header
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onOpenContextMenu(e.clientX, e.clientY, {
+            kind: "playlist",
+            playlist,
+          });
+        }}
         className="px-6 md:px-8 pt-8 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4"
         style={{
           backgroundImage:
@@ -143,6 +151,22 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                 {t("downloadPlaylist")} ({missingDownloads.length})
               </button>
             ))}
+
+          <button
+            type="button"
+            aria-label="More playlist options"
+            title="More options"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              onOpenContextMenu(rect.left, rect.bottom + 6, {
+                kind: "playlist",
+                playlist,
+              });
+            }}
+            className="p-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
 
           <button
             type="button"

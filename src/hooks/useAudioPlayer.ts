@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadedTrack, RepeatMode, TrackRef } from "../types";
-import { dbRecordHistory, resolvePlayableUrl } from "../services/tauriBridge";
+import {
+  dbRecordHistory,
+  resolvePlayableUrlAsync,
+} from "../services/tauriBridge";
 import { SURAHS } from "../data/surahs";
 import { getReciterPhotoUrl } from "../data/reciterPhotos";
 
@@ -105,6 +108,8 @@ export function useAudioPlayer(
   onHistoryUpdated?: () => void
 ) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
+  const loadSeqRef = useRef<number>(0);
   const initialSession = useRef<SavedSession | null>(loadSavedSession());
   const pendingSeekRef = useRef<number | null>(
     initialSession.current ? initialSession.current.currentTime : null
@@ -159,6 +164,10 @@ export function useAudioPlayer(
     return () => {
       audio.pause();
       audio.src = "";
+      if (activeObjectUrlRef.current) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = null;
+      }
     };
   }, []);
 
@@ -171,9 +180,15 @@ export function useAudioPlayer(
     if (!track) return;
     restoredAudioRef.current = true;
     const local = downloadsMap.get(track.trackKey);
-    audio.src = resolvePlayableUrl(track, local?.filePath);
-    audio.playbackRate = playbackRate;
-    audio.volume = isMuted ? 0 : volume;
+    resolvePlayableUrlAsync(track, local?.filePath).then(({ url, isObjectUrl }) => {
+      if (activeObjectUrlRef.current) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+      }
+      activeObjectUrlRef.current = isObjectUrl ? url : null;
+      audio.src = url;
+      audio.playbackRate = playbackRate;
+      audio.volume = isMuted ? 0 : volume;
+    });
   }, [downloadsMap, isMuted, playbackRate, volume]);
 
   const persistSession = useCallback(
@@ -216,29 +231,39 @@ export function useAudioPlayer(
     (track: TrackRef, startAtSecs = 0) => {
       const audio = audioRef.current;
       if (!audio) return;
+      const seq = ++loadSeqRef.current;
       pendingSeekRef.current = startAtSecs > 0 ? startAtSecs : null;
       setError(null);
       setIsBuffering(true);
       const local = downloadsMap.get(track.trackKey);
-      const url = resolvePlayableUrl(track, local?.filePath);
-      audio.src = url;
-      audio.playbackRate = playbackRate;
-      audio.volume = isMuted ? 0 : volume;
-      if (startAtSecs > 0) {
-        audio.currentTime = startAtSecs;
-      }
-      audio
-        .play()
-        .then(() => {
-          setIsPlaying(true);
-          setIsBuffering(false);
-          dbRecordHistory(track, startAtSecs).then(() => onHistoryUpdated?.());
-        })
-        .catch((err: unknown) => {
-          setIsPlaying(false);
-          setIsBuffering(false);
-          setError(err instanceof Error ? err.message : "Unable to play audio");
-        });
+      resolvePlayableUrlAsync(track, local?.filePath).then(({ url, isObjectUrl }) => {
+        if (seq !== loadSeqRef.current) {
+          if (isObjectUrl) URL.revokeObjectURL(url);
+          return;
+        }
+        if (activeObjectUrlRef.current) {
+          URL.revokeObjectURL(activeObjectUrlRef.current);
+        }
+        activeObjectUrlRef.current = isObjectUrl ? url : null;
+        audio.src = url;
+        audio.playbackRate = playbackRate;
+        audio.volume = isMuted ? 0 : volume;
+        if (startAtSecs > 0) {
+          audio.currentTime = startAtSecs;
+        }
+        audio
+          .play()
+          .then(() => {
+            setIsPlaying(true);
+            setIsBuffering(false);
+            dbRecordHistory(track, startAtSecs).then(() => onHistoryUpdated?.());
+          })
+          .catch((err: unknown) => {
+            setIsPlaying(false);
+            setIsBuffering(false);
+            setError(err instanceof Error ? err.message : "Unable to play audio");
+          });
+      });
     },
     [downloadsMap, isMuted, onHistoryUpdated, playbackRate, volume]
   );

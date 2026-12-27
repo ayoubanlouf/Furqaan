@@ -115,6 +115,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 key={pl.id}
                 type="button"
                 onClick={() => onOpenPlaylist(pl.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpenContextMenu(e.clientX, e.clientY, {
+                    kind: "playlist",
+                    playlist: pl,
+                  });
+                }}
                 className="p-5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2"
               >
                 <div className="w-11 h-11 rounded-xl bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] flex items-center justify-center">
@@ -144,6 +152,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 key={r.id}
                 type="button"
                 onClick={() => onOpenReciter(r.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpenContextMenu(e.clientX, e.clientY, {
+                    kind: "reciter",
+                    reciter: r,
+                  });
+                }}
                 className="p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-left transition-colors cursor-pointer space-y-2"
               >
                 <div className="font-arabic text-lg text-[var(--accent-emerald)] truncate">

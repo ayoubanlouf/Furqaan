@@ -5,6 +5,7 @@ import { SURAHS, SURAH_BY_NUMBER } from "../data/surahs";
 import { isFeaturedReciter, toTrackRef } from "../services/mp3quran";
 import { HistoryItem, Reciter, TrackRef } from "../types";
 import { ReciterCover } from "../components/ReciterCover";
+import { ContextMenuTarget } from "../components/ContextMenu";
 import { useI18n } from "../i18n";
 
 interface HomeViewProps {
@@ -23,6 +24,7 @@ interface HomeViewProps {
   onPlayTrack: (queue: TrackRef[], index: number, startAtSecs?: number) => void;
   onTogglePlayPause: () => void;
   onGoSearch: () => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
 const POPULAR_SURAH_NUMS = [1, 18, 36, 55, 67, 112];
@@ -43,6 +45,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onPlayTrack,
   onTogglePlayPause,
   onGoSearch,
+  onOpenContextMenu,
 }) => {
   const [homeChip, setHomeChip] = useState<"all" | "full114" | "surahs">("all");
   const { lang, t } = useI18n();
@@ -253,6 +256,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     whileHover={{ y: -3 }}
                     transition={{ duration: 0.16 }}
                     onClick={() => onOpenReciter(reciter.id)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onOpenContextMenu(e.clientX, e.clientY, {
+                        kind: "reciter",
+                        reciter,
+                      });
+                    }}
                     className="group p-3.5 rounded-2xl bento-grid-card cursor-pointer flex flex-col gap-3"
                   >
                     <div className="relative">

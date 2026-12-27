@@ -1,8 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import {
-  Check,
   CheckCircle2,
-  ChevronDown,
   Heart,
   Loader2,
   PanelRight,
@@ -35,7 +33,6 @@ interface PlayerBarProps {
   onSeek: (secs: number) => void;
   onVolumeChange: (val: number) => void;
   onToggleMute: () => void;
-  onPlaybackRateChange: (rate: number) => void;
   onToggleShuffle: () => void;
   onCycleRepeat: () => void;
   onToggleLike: (track: TrackRef) => void;
@@ -43,8 +40,6 @@ interface PlayerBarProps {
   onToggleRightPanel: () => void;
   onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
-
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
 export const PlayerBar: React.FC<PlayerBarProps> = ({
   player,
@@ -57,7 +52,6 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   onSeek,
   onVolumeChange,
   onToggleMute,
-  onPlaybackRateChange,
   onToggleShuffle,
   onCycleRepeat,
   onToggleLike,
@@ -65,24 +59,11 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   onToggleRightPanel,
   onOpenContextMenu,
 }) => {
-  const [speedOpen, setSpeedOpen] = useState(false);
   const { lang, t } = useI18n();
-  const speedRef = useRef<HTMLDivElement | null>(null);
   const track = player.currentTrack;
   const surah = track ? SURAH_BY_NUMBER.get(track.surahNumber) : null;
   const progressPct =
     player.duration > 0 ? Math.min(100, (player.currentTime / player.duration) * 100) : 0;
-
-  useEffect(() => {
-    if (!speedOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (speedRef.current && !speedRef.current.contains(e.target as Node)) {
-        setSpeedOpen(false);
-      }
-    };
-    window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
-  }, [speedOpen]);
 
   return (
     <footer
@@ -272,47 +253,8 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
         )}
       </div>
 
-      {/* Right: Custom Speed Popover, Panel Toggle & Volume */}
-      <div className="w-[26%] min-w-[190px] flex items-center justify-end gap-3">
-        <div ref={speedRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setSpeedOpen((o) => !o)}
-            aria-label="Playback speed"
-            aria-expanded={speedOpen}
-            className="inline-flex items-center gap-1 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-semibold rounded-full px-2.5 py-1.5 cursor-pointer tabular-nums transition-colors"
-          >
-            <span>{player.playbackRate}x</span>
-            <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
-          </button>
-
-          {speedOpen && (
-            <div className="absolute bottom-10 right-0 w-28 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl z-50">
-              {SPEED_OPTIONS.map((rate) => {
-                const active = player.playbackRate === rate;
-                return (
-                  <button
-                    key={rate}
-                    type="button"
-                    onClick={() => {
-                      onPlaybackRateChange(rate);
-                      setSpeedOpen(false);
-                    }}
-                    className={`w-full px-3 py-1.5 text-left text-xs font-semibold flex items-center justify-between cursor-pointer tabular-nums ${
-                      active
-                        ? "text-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)]"
-                        : "text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                    }`}
-                  >
-                    <span>{rate}x</span>
-                    {active && <Check className="w-3 h-3" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
+      {/* Right: Panel Toggle & Volume */}
+      <div className="w-[26%] min-w-[160px] flex items-center justify-end gap-3">
         <button
           type="button"
           onClick={onToggleRightPanel}

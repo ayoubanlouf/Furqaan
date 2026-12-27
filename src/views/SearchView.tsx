@@ -5,6 +5,7 @@ import { findClosestReciters, findClosestSurahs } from "../services/fuzzySearch"
 import { toTrackRef } from "../services/mp3quran";
 import { Reciter, TrackRef } from "../types";
 import { ReciterCover } from "../components/ReciterCover";
+import { ContextMenuTarget } from "../components/ContextMenu";
 import { useI18n } from "../i18n";
 
 interface SearchViewProps {
@@ -14,6 +15,7 @@ interface SearchViewProps {
   onOpenReciter: (reciterId: number) => void;
   onToggleFavoriteReciter: (reciterId: number) => void;
   onPlayTrack: (queue: TrackRef[], index: number) => void;
+  onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
 type SearchFilter = "all" | "full114" | "surahs";
@@ -25,6 +27,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   onOpenReciter,
   onToggleFavoriteReciter,
   onPlayTrack,
+  onOpenContextMenu,
 }) => {
   const [filter, setFilter] = useState<SearchFilter>("all");
   const { t } = useI18n();
@@ -150,6 +153,14 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 <div
                   key={reciter.id}
                   onClick={() => onOpenReciter(reciter.id)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onOpenContextMenu(e.clientX, e.clientY, {
+                      kind: "reciter",
+                      reciter,
+                    });
+                  }}
                   className="group p-3.5 rounded-2xl bento-grid-card text-left cursor-pointer space-y-2.5 relative"
                 >
                   <div className="relative">

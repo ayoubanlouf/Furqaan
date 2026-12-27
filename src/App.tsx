@@ -679,6 +679,7 @@ export function App() {
                   onPlayTrack={player.playQueue}
                   onTogglePlayPause={player.togglePlayPause}
                   onGoSearch={() => navigate({ kind: "search" })}
+                  onOpenContextMenu={handleOpenContextMenu}
                 />
               )}
 
@@ -692,6 +693,7 @@ export function App() {
                   }
                   onToggleFavoriteReciter={handleToggleFavoriteReciter}
                   onPlayTrack={(q, idx) => player.playQueue(q, idx)}
+                  onOpenContextMenu={handleOpenContextMenu}
                 />
               )}
 
@@ -854,7 +856,6 @@ export function App() {
         onSeek={player.seekTo}
         onVolumeChange={player.changeVolume}
         onToggleMute={player.toggleMute}
-        onPlaybackRateChange={player.changePlaybackRate}
         onToggleShuffle={player.toggleShuffle}
         onCycleRepeat={player.cycleRepeat}
         onToggleLike={handleToggleFavoriteTrack}
