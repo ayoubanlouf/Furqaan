@@ -220,14 +220,22 @@ export function App() {
     };
   }, [pushToast]);
 
+  const offlineCheckInFlightRef = useRef(false);
+  const offlineModeRef = useRef(offlineMode);
+  offlineModeRef.current = offlineMode;
+
   const checkAndEnableOfflineIfDisconnected = useCallback(async () => {
-    if (offlineMode) return;
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setOfflineMode(true);
-      pushToast("No internet connection — switched to Offline Mode");
-      return;
-    }
+    if (offlineModeRef.current || offlineCheckInFlightRef.current) return;
+    offlineCheckInFlightRef.current = true;
     try {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        if (!offlineModeRef.current) {
+          offlineModeRef.current = true;
+          setOfflineMode(true);
+          pushToast("No internet connection — switched to Offline Mode");
+        }
+        return;
+      }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3500);
       const res = await fetch(
@@ -237,10 +245,15 @@ export function App() {
       clearTimeout(timer);
       if (!res.ok) throw new Error("Offline");
     } catch {
-      setOfflineMode(true);
-      pushToast("No internet connection — switched to Offline Mode");
+      if (!offlineModeRef.current) {
+        offlineModeRef.current = true;
+        setOfflineMode(true);
+        pushToast("No internet connection — switched to Offline Mode");
+      }
+    } finally {
+      offlineCheckInFlightRef.current = false;
     }
-  }, [offlineMode, pushToast]);
+  }, [pushToast]);
 
   useEffect(() => {
     if (scrollContainerRef.current) {
