@@ -67,6 +67,17 @@
   scrollbar-color: #cbd5e1 transparent;
 }
 
+:root[data-runtime="web"][data-surface="light"] {
+  --bg-canvas: #dfe3e8;
+  --bg-surface: #eceff3;
+  --bg-elevated: #e4e8ee;
+  --bg-hover: #d8dee6;
+  --bg-glass: rgba(236, 239, 243, 0.88);
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.17);
+  scrollbar-color: #94a3b8 transparent;
+}
+
 /* Accent Color Axis */
 :root,
 :root[data-accent="emerald"] {
