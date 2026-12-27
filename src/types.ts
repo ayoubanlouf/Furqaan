@@ -82,7 +82,7 @@ export type AccentTheme =
   | "crimson"
   | "sapphire"
   | "violet"
-  | "teal";
+  | "rose";
 
 export type ViewPage =
   | { kind: "home" }

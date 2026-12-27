@@ -44,7 +44,7 @@ export const ACCENT_OPTIONS: {
   { id: "crimson", label: "Crimson", hex: "#ef4444" },
   { id: "sapphire", label: "Sapphire", hex: "#3b82f6" },
   { id: "violet", label: "Violet", hex: "#8b5cf6" },
-  { id: "teal", label: "Teal", hex: "#14b8a6" },
+  { id: "rose", label: "Rose", hex: "#ec4899" },
 ];
 
 export function loadSavedTheme(): ThemeConfig {
@@ -65,7 +65,7 @@ export function loadSavedTheme(): ThemeConfig {
           parsed.accent === "crimson" ||
           parsed.accent === "sapphire" ||
           parsed.accent === "violet" ||
-          parsed.accent === "teal"
+          parsed.accent === "rose"
             ? parsed.accent
             : "emerald",
       };
