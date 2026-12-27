@@ -1,0 +1,17 @@
+{
+  "name": "Furqaan — Quran Audio Player",
+  "short_name": "Furqaan",
+  "description": "Fast, lightweight, ad-free Quran audio player with 320+ reciters and offline listening.",
+  "start_url": "/play",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090c10",
+  "theme_color": "#090c10",
+  "icons": [
+    {
+      "src": "/furqaan-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
