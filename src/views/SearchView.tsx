@@ -150,7 +150,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 <div
                   key={reciter.id}
                   onClick={() => onOpenReciter(reciter.id)}
-                  className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 text-left transition-colors cursor-pointer space-y-2.5 relative"
+                  className="group p-3.5 rounded-2xl bento-card bento-card-interactive text-left cursor-pointer space-y-2.5 relative"
                 >
                   <div className="relative">
                     <ReciterCover
@@ -222,7 +222,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     const idx = moshaf.surahList.indexOf(surah.number);
                     onPlayTrack(queue, idx >= 0 ? idx : 0);
                   }}
-                  className="group flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 text-left transition-colors cursor-pointer"
+                  className="group flex items-center gap-3 p-3 rounded-xl bento-card bento-card-interactive text-left cursor-pointer"
                 >
                   <span className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-xs font-bold text-[var(--accent-emerald)] flex items-center justify-center tabular-nums shrink-0">
                     {surah.number}

@@ -171,7 +171,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 key={item.trackKey}
                 whileHover={{ scale: 1.01 }}
                 onClick={() => onOpenReciter(item.reciterId, item.moshafId)}
-                className="group flex items-center gap-3 pr-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.04] overflow-hidden text-left transition-colors cursor-pointer"
+                className="group flex items-center gap-3 pr-3 rounded-xl bento-card bento-card-interactive overflow-hidden text-left cursor-pointer"
               >
                 <ReciterCover
                   reciterId={item.reciterId}
@@ -253,7 +253,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     whileHover={{ y: -3 }}
                     transition={{ duration: 0.16 }}
                     onClick={() => onOpenReciter(reciter.id)}
-                    className="group p-3.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 transition-colors cursor-pointer flex flex-col gap-3"
+                    className="group p-3.5 rounded-2xl bento-card bento-card-interactive cursor-pointer flex flex-col gap-3"
                   >
                     <div className="relative">
                       <ReciterCover
@@ -336,7 +336,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     const idx = moshaf.surahList.indexOf(num);
                     onPlayTrack(queue, idx >= 0 ? idx : 0);
                   }}
-                  className="group p-4 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-emerald)]/40 text-left transition-colors cursor-pointer space-y-2.5"
+                  className="group p-4 rounded-2xl bento-card bento-card-interactive text-left cursor-pointer space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[var(--accent-emerald)] tabular-nums">

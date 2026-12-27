@@ -180,6 +180,23 @@ body,
   -webkit-backdrop-filter: blur(22px) saturate(145%);
 }
 
+.bento-card {
+  background-color: var(--bg-elevated);
+  background-image: radial-gradient(
+    ellipse 115% 85% at 10% 0%,
+    var(--accent-emerald-glow-soft) 0%,
+    transparent 70%
+  );
+  border: 1px solid var(--border-subtle);
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bento-card-interactive:hover {
+  background-color: var(--bg-hover);
+  border-color: color-mix(in srgb, var(--accent-emerald) 40%, transparent);
+  box-shadow: 0 10px 26px -14px var(--accent-emerald-glow);
+}
+
 .drag-region {
   -webkit-app-region: drag;
 }

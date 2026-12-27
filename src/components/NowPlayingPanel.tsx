@@ -204,7 +204,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+              <div className="p-4 rounded-2xl bento-card space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     {t("aboutReciter")}
@@ -239,7 +239,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
               </div>
 
               {upcoming.length > 0 && (
-                <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5">
+                <div className="p-4 rounded-2xl bento-card space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       {t("nextInQueue")}
@@ -284,7 +284,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                 </div>
               )}
 
-              <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
+              <div className="p-4 rounded-2xl bento-card space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent-gold)]">
                   <Sparkles className="w-3.5 h-3.5" />
                   {t("syncedAyahs")}
