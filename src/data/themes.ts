@@ -24,13 +24,13 @@ export const SURFACE_OPTIONS: {
     id: "dark",
     label: "Dark",
     description: "Soft charcoal",
-    swatch: "#131822",
+    swatch: "#101419",
   },
   {
     id: "light",
     label: "Light",
-    description: "Crisp daylight",
-    swatch: "#f3f5f8",
+    description: "Soft matte stone",
+    swatch: "#eceff3",
   },
 ];
 

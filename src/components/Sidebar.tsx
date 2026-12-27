@@ -185,7 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 : "hover:bg-white/[0.04]"
             }`}
           >
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500/25 to-stone-900/70 border border-amber-400/20 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/30 flex items-center justify-center shrink-0">
               <Download className="w-4 h-4 text-[var(--accent-gold)]" />
             </div>
             <div className="min-w-0 text-left">
