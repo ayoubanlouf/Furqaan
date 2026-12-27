@@ -5,6 +5,7 @@ import { findClosestReciters, findClosestSurahs } from "../services/fuzzySearch"
 import { toTrackRef } from "../services/mp3quran";
 import { Reciter, TrackRef } from "../types";
 import { ReciterCover } from "../components/ReciterCover";
+import { useI18n } from "../i18n";
 
 interface SearchViewProps {
   reciters: Reciter[];
@@ -26,6 +27,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   onPlayTrack,
 }) => {
   const [filter, setFilter] = useState<SearchFilter>("all");
+  const { t } = useI18n();
 
   const defaultReciter = useMemo(
     () =>
@@ -68,15 +70,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
   }, [filter, normalized, query]);
 
   const suggestedReciters = useMemo(() => {
-    if (!normalized || matchingReciters.length > 0 || filter === "surahs") {
+    if (!normalized || matchingReciters.length >= 6 || filter === "surahs") {
       return [];
     }
     const pool =
       filter === "full114"
         ? reciters.filter((r) => r.maxSurahs === 114)
         : reciters;
-    return findClosestReciters(pool, query);
-  }, [filter, matchingReciters.length, normalized, query, reciters]);
+    const seenIds = new Set(matchingReciters.map((r) => r.id));
+    return findClosestReciters(pool, query).filter((r) => !seenIds.has(r.id));
+  }, [filter, matchingReciters, normalized, query, reciters]);
 
   const suggestedSurahs = useMemo(() => {
     if (!normalized || matchingSurahs.length > 0 || filter === "full114") {
@@ -86,7 +89,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
   }, [filter, matchingSurahs.length, normalized, query]);
 
   const displayReciters =
-    matchingReciters.length > 0 ? matchingReciters : suggestedReciters;
+    matchingReciters.length > 0
+      ? [...matchingReciters, ...suggestedReciters]
+      : suggestedReciters;
   const displaySurahs =
     matchingSurahs.length > 0 ? matchingSurahs : suggestedSurahs;
   const isFuzzyReciters =
@@ -101,12 +106,12 @@ export const SearchView: React.FC<SearchViewProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           {(
             [
-              { id: "all", label: `All (${reciters.length} Reciters)` },
+              { id: "all", label: `${t("all")} (${reciters.length})` },
               {
                 id: "full114",
-                label: `Full 114 Surahs (${reciters.filter((r) => r.maxSurahs === 114).length})`,
+                label: `${t("full114")} (${reciters.filter((r) => r.maxSurahs === 114).length})`,
               },
-              { id: "surahs", label: "All 114 Surahs" },
+              { id: "surahs", label: t("all114Surahs") },
             ] as const
           ).map((tab) => (
             <button
@@ -134,8 +139,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
             )}
             <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
               {isFuzzyReciters
-                ? `No exact match for "${query}" — Closest Reciters`
-                : "Reciters"}
+                ? `${t("closestReciters")} ("${query}")`
+                : t("reciters")}
             </h2>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3.5">
@@ -192,14 +197,14 @@ export const SearchView: React.FC<SearchViewProps> = ({
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
               {isFuzzySurahs
-                ? `Closest Surahs for "${query}"`
-                : "Surahs"}
+                ? `${t("closestSurahs")} ("${query}")`
+                : t("surahs")}
             </h2>
             <span className="text-xs text-[var(--text-muted)]">
               Quick play with {defaultReciter.name}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2.5">
             {displaySurahs.map((surah) => {
               const moshaf =
                 defaultReciter.moshaf.find((m) =>

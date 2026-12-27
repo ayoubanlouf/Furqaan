@@ -130,6 +130,7 @@ export function App() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [downloadProgressMap, setDownloadProgressMap] = useState<
     Map<string, DownloadProgressEvent>
@@ -216,8 +217,10 @@ export function App() {
       try {
         const res = await checkForAppUpdate();
         if (res.available && res.version) {
-          setUpdateStatus(`Update v${res.version} is available!`);
-          pushToast(`Furqaan v${res.version} available — installing...`);
+          setCheckingUpdate(false);
+          setInstallingUpdate(true);
+          setUpdateStatus(`Downloading & installing v${res.version}...`);
+          pushToast(`Furqaan v${res.version} available — downloading & installing...`);
           await res.install?.();
         } else {
           setUpdateStatus("You are on the latest version.");
@@ -228,6 +231,7 @@ export function App() {
         if (!silent) pushToast("Update check failed");
       } finally {
         setCheckingUpdate(false);
+        setInstallingUpdate(false);
       }
     },
     [pushToast]
@@ -859,6 +863,7 @@ export function App() {
         downloadsTotalBytes={downloadsTotalBytes}
         updateStatus={updateStatus}
         checkingUpdate={checkingUpdate}
+        installingUpdate={installingUpdate}
         onThemeChange={setTheme}
         onSystemSettingsChange={setSystemSettings}
         onToggleOfflineMode={handleToggleOfflineMode}

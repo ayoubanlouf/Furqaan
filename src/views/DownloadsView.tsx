@@ -8,6 +8,7 @@ import {
   Reciter,
   TrackRef,
 } from "../types";
+import { useI18n } from "../i18n";
 
 interface DownloadsViewProps {
   downloads: DownloadedTrack[];
@@ -92,16 +93,17 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
   }, [downloads, reciterMap]);
 
   const totalStorage = downloads.reduce((acc, d) => acc + d.sizeBytes, 0);
+  const { t } = useI18n();
 
   return (
     <div className="p-6 md:p-8 space-y-8 pb-16">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            Offline Downloads
+            {t("offlineDownloads")}
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
-            {downloads.length} Surahs stored · {formatBytes(totalStorage)}
+            {downloads.length} {t("surahsStored")} · {formatBytes(totalStorage)}
           </p>
         </div>
 
@@ -112,7 +114,7 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-amber-400 cursor-pointer"
           >
             <XCircle className="w-4 h-4" />
-            Cancel Active ({activeItems.length})
+            {t("cancelActive")} ({activeItems.length})
           </button>
         )}
       </div>

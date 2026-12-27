@@ -45,7 +45,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onGoSearch,
 }) => {
   const [homeChip, setHomeChip] = useState<"all" | "full114" | "surahs">("all");
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
 
   const visibleReciters = offlineMode
     ? reciters.filter((r) =>
@@ -161,7 +161,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Spotify-style 2x3 Quick-Resume / Continue Listening Grid */}
       {history.length > 0 && homeChip !== "surahs" && (
-        <section className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <section className="relative grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2.5">
           {history.slice(0, 6).map((item) => {
             const surah = SURAH_BY_NUMBER.get(item.surahNumber);
             if (!surah) return null;
@@ -186,7 +186,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       isActive ? "text-[var(--accent-emerald)]" : "text-[var(--text-primary)]"
                     }`}
                   >
-                    {surah.number}. {surah.transliteration}
+                    {surah.number}. {lang === "ar" ? surah.nameAr : surah.transliteration}
                   </div>
                   <div className="text-xs text-[var(--text-secondary)] truncate">
                     {item.reciterName}
@@ -316,7 +316,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {defaultReciter && !offlineMode && (
         <section className="relative space-y-4">
           <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            Popular Surahs
+            {t("popularSurahs")}
           </h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
             {POPULAR_SURAH_NUMS.map((num) => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useI18n } from "../i18n";
 
 interface CreatePlaylistDialogProps {
   open: boolean;
@@ -13,6 +14,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
   onCreate,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
@@ -49,7 +51,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
       <form onSubmit={handleSubmit} className="p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 id="create-playlist-title" className="text-lg font-bold text-[var(--text-primary)]">
-            New Playlist
+            {t("newPlaylist")}
           </h2>
           <button
             type="button"
@@ -63,7 +65,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
 
         <div className="space-y-1.5">
           <label htmlFor="playlist-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-            Name
+            {t("name")}
           </label>
           <input
             id="playlist-name"
@@ -79,7 +81,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
 
         <div className="space-y-1.5">
           <label htmlFor="playlist-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
-            Description (optional)
+            {t("descriptionOptional")}
           </label>
           <input
             id="playlist-desc"
@@ -97,14 +99,14 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
             onClick={onClose}
             className="px-4 py-2 rounded-full text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
           >
-            Cancel
+            {t("cancel")}
           </button>
           <button
             type="submit"
             disabled={!name.trim()}
             className="px-5 py-2 rounded-full text-sm font-semibold bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] disabled:opacity-40 cursor-pointer"
           >
-            Create
+            {t("createBtn")}
           </button>
         </div>
       </form>

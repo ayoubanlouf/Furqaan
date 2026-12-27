@@ -89,18 +89,18 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
           <button
             type="button"
             onClick={() => setTab("now")}
-            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               tab === "now"
                 ? "bg-[var(--bg-hover)] text-[var(--text-primary)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
-            Now Playing
+            {t("nowPlaying")}
           </button>
           <button
             type="button"
             onClick={() => setTab("queue")}
-            className={`px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               tab === "queue"
                 ? "bg-[var(--bg-hover)] text-[var(--text-primary)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -207,7 +207,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
               <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    About the Reciter
+                    {t("aboutReciter")}
                   </span>
                   <button
                     type="button"
@@ -219,7 +219,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                     }`}
                   >
                     <UserPlus className="w-3 h-3" />
-                    {isFavoriteReciter ? "Following" : "Follow"}
+                    {isFavoriteReciter ? t("following") : t("follow")}
                   </button>
                 </div>
                 <div>
@@ -233,7 +233,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                   )}
                   <div className="text-xs text-[var(--text-muted)] mt-1 tabular-nums">
                     {currentTrack.moshafName}
-                    {reciter ? ` · ${reciter.maxSurahs} Surahs` : ""}
+                    {reciter ? ` · ${reciter.maxSurahs} ${t("surahs")}` : ""}
                   </div>
                 </div>
               </div>
@@ -242,14 +242,14 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                 <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      Next in Queue
+                      {t("nextInQueue")}
                     </span>
                     <button
                       type="button"
                       onClick={() => setTab("queue")}
                       className="text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
-                      Open queue
+                      {t("openQueue")}
                     </button>
                   </div>
                   <div className="space-y-1.5">
@@ -287,32 +287,32 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
               <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent-gold)]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Synced Ayahs & Translation
+                  {t("syncedAyahs")}
                 </div>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  Verse-by-verse Arabic text, translations, and word sync are planned for V2.
+                  {t("syncedAyahsDesc")}
                 </p>
               </div>
             </>
           ) : (
             <div className="py-16 text-center space-y-2">
               <div className="text-sm font-semibold text-[var(--text-secondary)]">
-                Nothing playing yet
+                {t("nothingPlaying")}
               </div>
               <p className="text-xs text-[var(--text-muted)]">
-                Pick any reciter or surah to see cover art, recitation details, and queue.
+                {t("nothingPlayingHint")}
               </p>
             </div>
           )
         ) : queue.length === 0 ? (
           <div className="py-16 text-center text-xs text-[var(--text-muted)]">
-            Queue is empty.
+            {t("nothingPlaying")}
           </div>
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Up Next & Queue
+                {t("upNext")}
               </span>
               {queue.length > 1 && (
                 <button
@@ -320,7 +320,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                   onClick={onClearQueue}
                   className="text-[11px] font-semibold text-[var(--text-secondary)] hover:text-rose-400 cursor-pointer"
                 >
-                  Clear Queue
+                  {t("clearQueue")}
                 </button>
               )}
             </div>

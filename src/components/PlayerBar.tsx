@@ -165,7 +165,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           </>
         ) : (
           <div className="text-xs text-[var(--text-muted)]">
-            Select a reciter and surah to begin listening
+            {t("selectToListen")}
           </div>
         )}
       </div>
@@ -241,8 +241,8 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           </button>
         </div>
 
-        {/* Seekbar */}
-        <div className="w-full flex items-center gap-2.5">
+        {/* Seekbar (always LTR so time & fill progress left-to-right even in RTL UI) */}
+        <div dir="ltr" className="w-full flex items-center gap-2.5">
           <span className="text-[11px] text-[var(--text-muted)] tabular-nums w-11 text-right">
             {formatTime(player.currentTime)}
           </span>

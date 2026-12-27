@@ -20,6 +20,7 @@ import {
 import { ContextMenuTarget } from "../components/ContextMenu";
 import { getReciterPalette, ReciterCover } from "../components/ReciterCover";
 import { TrackRow } from "../components/TrackRow";
+import { useI18n } from "../i18n";
 
 interface ReciterViewProps {
   reciter: Reciter;
@@ -65,6 +66,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
   const [selectedMoshafId, setSelectedMoshafId] = useState<number>(
     initialMoshafId ?? reciter.moshaf[0]?.id ?? 0
   );
+  const { t } = useI18n();
   const [surahFilter, setSurahFilter] = useState("");
 
   useEffect(() => {
@@ -157,8 +159,8 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
               {reciter.name}
             </h1>
             <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-              {activeMoshaf.surahList.length} Surahs available ·{" "}
-              {downloadedCount} downloaded offline
+              {activeMoshaf.surahList.length} {t("surahsAvailable")} ·{" "}
+              {downloadedCount} {t("offlineCount")}
             </p>
 
             <div className="flex items-center gap-2.5 flex-wrap pt-2">
@@ -171,17 +173,17 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                 {isThisMoshafActive && isPlaying ? (
                   <>
                     <Pause className="w-4 h-4 fill-current" />
-                    Playing
+                    {t("playing")}
                   </>
                 ) : isThisMoshafActive || lastHistoryItem ? (
                   <>
                     <Play className="w-4 h-4 fill-current" />
-                    Resume
+                    {t("resume")}
                   </>
                 ) : (
                   <>
                     <Play className="w-4 h-4 fill-current" />
-                    Play All
+                    {t("playAll")}
                   </>
                 )}
               </button>
@@ -193,7 +195,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-sm font-semibold text-amber-400 cursor-pointer"
                 >
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Downloading ({activeBatchCount} left) · Cancel
+                  {t("download")} ({activeBatchCount}) · {t("cancel")}
                 </button>
               ) : allDownloaded ? (
                 <button
@@ -204,7 +206,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-emerald-soft)] border border-[var(--accent-emerald)]/45 text-sm font-semibold text-[var(--accent-emerald)] cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  All {tracks.length} Offline
+                  {t("allOffline")} ({tracks.length})
                   <Trash2 className="w-3.5 h-3.5 ml-1 opacity-75" />
                 </button>
               ) : (
@@ -218,7 +220,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
                   <Download className="w-4 h-4" />
-                  Download All ({tracks.length - downloadedCount})
+                  {t("downloadAll")} ({tracks.length - downloadedCount})
                 </button>
               )}
 

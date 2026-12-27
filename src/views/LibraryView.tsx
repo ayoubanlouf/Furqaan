@@ -9,6 +9,7 @@ import {
 } from "../types";
 import { ContextMenuTarget } from "../components/ContextMenu";
 import { TrackRow } from "../components/TrackRow";
+import { useI18n } from "../i18n";
 
 interface LibraryViewProps {
   initialTab?: "playlists" | "reciters" | "liked";
@@ -52,6 +53,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   const [tab, setTab] = useState<"playlists" | "reciters" | "liked">(
     initialTab ?? "playlists"
   );
+  const { t } = useI18n();
 
   useEffect(() => {
     if (initialTab) setTab(initialTab);
@@ -61,7 +63,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
     <div className="p-6 md:p-8 space-y-6 pb-16">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
-          Your Library
+          {t("yourLibrary")}
         </h1>
         <button
           type="button"
@@ -69,7 +71,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-hover)] text-[var(--accent-contrast)] text-xs font-bold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          New Playlist
+          {t("newPlaylist")}
         </button>
       </div>
 
@@ -77,9 +79,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       <div className="flex items-center gap-2">
         {(
           [
-            { id: "playlists", label: `Playlists (${playlists.length})`, icon: ListMusic },
-            { id: "reciters", label: `Reciters (${favoriteReciters.length})`, icon: Users },
-            { id: "liked", label: `Liked Surahs (${favoriteTracks.length})`, icon: Heart },
+            { id: "playlists", label: `${t("playlists")} (${playlists.length})`, icon: ListMusic },
+            { id: "reciters", label: `${t("reciters")} (${favoriteReciters.length})`, icon: Users },
+            { id: "liked", label: `${t("likedSurahs")} (${favoriteTracks.length})`, icon: Heart },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -105,7 +107,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {playlists.length === 0 ? (
             <div className="col-span-full py-12 text-center text-sm text-[var(--text-muted)]">
-              No playlists yet. Click "New Playlist" to create one.
+              {t("noPlaylistsYet")}
             </div>
           ) : (
             playlists.map((pl) => (

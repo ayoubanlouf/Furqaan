@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { Playlist, Reciter, TrackRef } from "../types";
+import { useI18n } from "../i18n";
 
 export type ContextMenuTarget =
   | { kind: "track"; track: TrackRef }
@@ -71,6 +72,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onUnfollowReciter,
 }) => {
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!menu) return;
@@ -130,7 +132,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className={itemClass}
             >
               <Play className="w-3.5 h-3.5 text-[var(--accent-emerald)]" />
-              Play Now
+              {t("playNow")}
             </button>
 
             <button
@@ -142,7 +144,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className={itemClass}
             >
               <ListPlus className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-              Play Next
+              {t("playNext")}
             </button>
 
             <button
@@ -154,7 +156,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className={itemClass}
             >
               <ListEnd className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-              Add to Queue
+              {t("addToQueue")}
             </button>
 
             <button
@@ -170,7 +172,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                   isLiked ? "text-[var(--accent-emerald)] fill-current" : "text-[var(--text-secondary)]"
                 }`}
               />
-              {isLiked ? "Remove from Liked Surahs" : "Save to Liked Surahs"}
+              {isLiked ? t("removeFromLiked") : t("saveToLiked")}
             </button>
 
             {isDownloaded ? (

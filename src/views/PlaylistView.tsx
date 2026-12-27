@@ -5,6 +5,7 @@ import { DownloadProgressEvent, HistoryItem, Playlist, TrackRef } from "../types
 import { ContextMenuTarget } from "../components/ContextMenu";
 import { PlaylistMosaicCover } from "../components/ReciterCover";
 import { TrackRow } from "../components/TrackRow";
+import { useI18n } from "../i18n";
 
 interface PlaylistViewProps {
   playlist: Playlist;
@@ -41,6 +42,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   onRemoveFromPlaylist,
   onDeletePlaylist,
 }) => {
+  const { t } = useI18n();
   const missingDownloads = playlist.tracks.filter(
     (t) => !downloadedTrackKeys.has(t.trackKey)
   );
@@ -95,8 +97,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
               </p>
             )}
             <p className="text-xs text-[var(--text-muted)] tabular-nums">
-              {playlist.tracks.length}{" "}
-              {playlist.tracks.length === 1 ? "Surah" : "Surahs"}
+              {playlist.tracks.length} {t("surahs")}
             </p>
           </div>
         </div>
@@ -111,17 +112,17 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
             {isThisPlaylistActive && isPlaying ? (
               <>
                 <Pause className="w-4 h-4 fill-current" />
-                Playing
+                {t("playing")}
               </>
             ) : isThisPlaylistActive || lastHistoryItem ? (
               <>
                 <Play className="w-4 h-4 fill-current" />
-                Resume
+                {t("resume")}
               </>
             ) : (
               <>
                 <Play className="w-4 h-4 fill-current" />
-                Play
+                {t("play")}
               </>
             )}
           </button>
@@ -130,7 +131,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
             (allDownloaded ? (
               <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)] text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
-                Playlist Offline
+                {t("playlistOffline")}
               </span>
             ) : (
               <button
@@ -139,14 +140,14 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--text-primary)] cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                Download Playlist ({missingDownloads.length})
+                {t("downloadPlaylist")} ({missingDownloads.length})
               </button>
             ))}
 
           <button
             type="button"
             onClick={() => onDeletePlaylist(playlist.id)}
-            aria-label="Delete playlist"
+            aria-label={t("deletePlaylist")}
             className="p-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-rose-950/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-rose-400 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
@@ -158,10 +159,10 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
         {playlist.tracks.length === 0 ? (
           <div className="py-16 text-center space-y-2">
             <p className="text-sm font-medium text-[var(--text-secondary)]">
-              This playlist is empty.
+              {t("playlistEmpty")}
             </p>
             <p className="text-xs text-[var(--text-muted)]">
-              Open any reciter and click the + button next to a surah to add it here.
+              {t("playlistEmptyHint")}
             </p>
           </div>
         ) : (

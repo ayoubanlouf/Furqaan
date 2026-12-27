@@ -28,6 +28,7 @@ interface SettingsDialogProps {
   downloadsTotalBytes: number;
   updateStatus: string | null;
   checkingUpdate: boolean;
+  installingUpdate?: boolean;
   onThemeChange: (next: ThemeConfig) => void;
   onSystemSettingsChange: (next: SystemSettings) => void;
   onToggleOfflineMode: () => void;
@@ -53,6 +54,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   downloadsTotalBytes,
   updateStatus,
   checkingUpdate,
+  installingUpdate = false,
   onThemeChange,
   onSystemSettingsChange,
   onToggleOfflineMode,
@@ -255,10 +257,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
               <div>
                 <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  Launch on Startup
+                  {t("launchOnStartup")}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  Automatically start Furqaan when you sign into Windows
+                  {t("launchOnStartupDesc")}
                 </div>
               </div>
               <input
@@ -277,10 +279,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
               <div>
                 <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  Minimize to System Tray on Close
+                  {t("minimizeToTray")}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  Keep audio playing in the background when closing the window
+                  {t("minimizeToTrayDesc")}
                 </div>
               </div>
               <input
@@ -299,10 +301,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
               <div>
                 <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  Discord Rich Presence
+                  {t("discordRpc")}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  Show current surah and reciter on your Discord profile
+                  {t("discordRpcDesc")}
                 </div>
               </div>
               <input
@@ -323,10 +325,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 <WifiOff className="w-4 h-4 text-[var(--accent-gold)]" />
                 <div>
                   <div className="text-sm font-semibold text-[var(--text-primary)]">
-                    Offline Mode
+                    {t("offlineModeSetting")}
                   </div>
                   <div className="text-xs text-[var(--text-muted)]">
-                    Show only downloaded reciters and surahs
+                    {t("offlineModeDesc")}
                   </div>
                 </div>
               </div>
@@ -339,7 +341,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                     : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
                 }`}
               >
-                {offlineMode ? "On" : "Off"}
+                {offlineMode ? t("on") : t("off")}
               </button>
             </div>
           </div>
@@ -350,10 +352,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between">
               <div>
                 <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-                  {downloadsCount} Offline Surahs
+                  {downloadsCount} {t("offlineSurahsCount")}
                 </div>
                 <div className="text-xs text-[var(--text-muted)] tabular-nums mt-0.5">
-                  Using {formatBytes(downloadsTotalBytes)} in local app storage
+                  {formatBytes(downloadsTotalBytes)}
                 </div>
               </div>
               <button
@@ -364,7 +366,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 }}
                 className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold cursor-pointer"
               >
-                Manage Downloads
+                {t("openDownloads")}
               </button>
             </div>
           </div>
@@ -375,50 +377,54 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-bold text-[var(--text-primary)]">
-                  Furqaan v1.0.0
+                  Furqaan v1.0.1
                 </div>
                 <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {updateStatus ?? "Automatic update checks run on startup"}
+                  {updateStatus ?? t("autoUpdateHint")}
                 </div>
               </div>
               <button
                 type="button"
-                disabled={checkingUpdate}
+                disabled={checkingUpdate || installingUpdate}
                 onClick={onCheckForUpdates}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${checkingUpdate ? "animate-spin" : ""}`}
+                  className={`w-3.5 h-3.5 ${checkingUpdate || installingUpdate ? "animate-spin" : ""}`}
                 />
-                {checkingUpdate ? "Checking..." : "Check for Updates"}
+                {installingUpdate
+                  ? "Installing..."
+                  : checkingUpdate
+                  ? t("checkingUpdates")
+                  : t("checkForUpdates")}
               </button>
             </div>
 
             <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Keyboard Shortcuts
+                {t("keyboardShortcuts")}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="flex justify-between text-[var(--text-secondary)]">
-                  <span>Play / Pause</span>
+                  <span>{t("shortcutPlayPause")}</span>
                   <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                     Space
                   </kbd>
                 </div>
                 <div className="flex justify-between text-[var(--text-secondary)]">
-                  <span>Search</span>
+                  <span>{t("shortcutSearch")}</span>
                   <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                     Ctrl + K
                   </kbd>
                 </div>
                 <div className="flex justify-between text-[var(--text-secondary)]">
-                  <span>Seek ±10s</span>
+                  <span>{t("shortcutSeek")}</span>
                   <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                     ← / →
                   </kbd>
                 </div>
                 <div className="flex justify-between text-[var(--text-secondary)]">
-                  <span>Mute</span>
+                  <span>{t("shortcutMute")}</span>
                   <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                     M
                   </kbd>

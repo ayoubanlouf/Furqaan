@@ -136,8 +136,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               : "hover:bg-white/[0.04]"
           }`}
         >
-          <div className="relative w-11 h-11 rounded-xl bg-[var(--accent-emerald-soft)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
-            <Heart className="w-4 h-4 text-[var(--accent-emerald)] fill-current group-hover:opacity-0 transition-opacity" />
+          <div className="relative w-11 h-11 rounded-xl bg-gradient-to-br from-rose-500/25 to-red-600/20 border border-rose-500/25 flex items-center justify-center shrink-0">
+            <Heart className="w-4 h-4 text-rose-400 fill-current group-hover:opacity-0 transition-opacity" />
             {favoriteTracks.length > 0 && (() => {
               const likedSet = new Set(favoriteTracks.map((t) => t.trackKey));
               const isLikedPlaying = Boolean(
@@ -166,11 +166,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <div className="min-w-0 text-left">
             <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-              Liked Surahs
+              {t("likedSurahs")}
             </div>
             <div className="text-xs text-[var(--text-muted)] tabular-nums">
-              {favoriteTracks.length}{" "}
-              {favoriteTracks.length === 1 ? "surah" : "surahs"}
+              {favoriteTracks.length} {t("surahs")}
             </div>
           </div>
         </button>
@@ -191,10 +190,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <div className="min-w-0 text-left">
               <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                Offline Library
+                {t("offlineLibrary")}
               </div>
               <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                {downloadsCount} downloaded
+                {downloadsCount} {t("downloaded")}
               </div>
             </div>
           </button>
