@@ -45,6 +45,15 @@
   scrollbar-color: #303a4d transparent;
 }
 
+:root[data-runtime="web"][data-surface="dark"] {
+  --bg-canvas: #090c10;
+  --bg-surface: #101419;
+  --bg-elevated: #161b22;
+  --bg-hover: #1e242d;
+  --bg-glass: rgba(16, 20, 25, 0.86);
+  scrollbar-color: #2b323c transparent;
+}
+
 :root[data-surface="light"] {
   --bg-canvas: #edf0f5;
   --bg-surface: #ffffff;

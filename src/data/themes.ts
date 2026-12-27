@@ -1,4 +1,5 @@
 import { AccentTheme, SurfaceTheme } from "../types";
+import { isTauriRuntime } from "../services/tauriBridge";
 
 const THEME_STORAGE_KEY = "furqaan_theme_v1";
 
@@ -77,6 +78,7 @@ export function loadSavedTheme(): ThemeConfig {
 
 export function applyTheme(config: ThemeConfig): void {
   const root = document.documentElement;
+  root.setAttribute("data-runtime", isTauriRuntime() ? "desktop" : "web");
   root.setAttribute("data-surface", config.surface);
   root.setAttribute("data-accent", config.accent);
   root.style.colorScheme = config.surface === "light" ? "light" : "dark";

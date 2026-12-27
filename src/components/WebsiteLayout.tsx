@@ -1,0 +1,144 @@
+import React from "react";
+import { ArrowRight } from "lucide-react";
+
+export type WebsiteRoute = "home" | "download" | "changelog" | "about" | "play";
+
+interface WebsiteLayoutProps {
+  activeRoute: WebsiteRoute;
+  onNavigate: (path: "/" | "/download" | "/changelog" | "/about" | "/play", hash?: string) => void;
+  children: React.ReactNode;
+}
+
+export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
+  activeRoute,
+  onNavigate,
+  children,
+}) => {
+  const linkClass = (route: WebsiteRoute) =>
+    `text-sm font-medium transition-colors cursor-pointer ${
+      activeRoute === route
+        ? "text-[#34d399] font-semibold"
+        : "text-[#9aa4b2] hover:text-white"
+    }`;
+
+  return (
+    <div
+      id="website-scroll"
+      className="h-screen overflow-y-auto bg-[#090c10] text-[#f3f5f8] flex flex-col selection:bg-[#10b981]/30"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.14) 0%, rgba(245, 158, 11, 0.04) 45%, transparent 75%)",
+      }}
+    >
+      {/* Sticky Glass Navbar */}
+      <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-[#090c10]/80 border-b border-white/[0.06]">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => onNavigate("/")}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
+            <img
+              src="/furqaan-icon.svg"
+              alt="Furqaan"
+              className="w-9 h-9 rounded-xl shrink-0"
+            />
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              Furqaan
+            </span>
+          </button>
+
+          <nav className="flex items-center gap-4 sm:gap-6">
+            <button
+              type="button"
+              onClick={() => onNavigate("/", "#features")}
+              className="hidden sm:inline text-sm font-medium text-[#9aa4b2] hover:text-white transition-colors cursor-pointer"
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("/download")}
+              className={`hidden sm:inline ${linkClass("download")}`}
+            >
+              Download
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("/changelog")}
+              className={`hidden md:inline ${linkClass("changelog")}`}
+            >
+              Changelog
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("/about")}
+              className={`hidden md:inline ${linkClass("about")}`}
+            >
+              About
+            </button>
+            <a
+              href="https://github.com/ayoubanlouf/Furqaan"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden lg:inline text-sm font-medium text-[#9aa4b2] hover:text-white transition-colors"
+            >
+              GitHub
+            </a>
+            <button
+              type="button"
+              onClick={() => onNavigate("/play")}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#10b981] hover:bg-[#0ea572] text-[#051b14] text-sm font-bold transition-colors cursor-pointer shadow-lg shadow-[#10b981]/20"
+            >
+              Open Web Player
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="flex-1 w-full">{children}</main>
+
+      {/* Footer */}
+      <footer className="w-full border-t border-white/[0.06] mt-12">
+        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7b8696]">
+          <div className="flex items-center gap-2.5">
+            <img src="/furqaan-icon.svg" alt="" className="w-5 h-5 rounded-md" />
+            <span>Furqaan · Open Source (MIT License)</span>
+          </div>
+          <div className="flex items-center gap-5 flex-wrap justify-center">
+            <button
+              type="button"
+              onClick={() => onNavigate("/download")}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Download
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("/changelog")}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Changelog
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("/about")}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              About &amp; Privacy
+            </button>
+            <a
+              href="https://github.com/ayoubanlouf/Furqaan"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              GitHub
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
