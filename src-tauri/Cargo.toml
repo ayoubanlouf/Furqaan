@@ -1,6 +1,6 @@
 [package]
 name = "furqaan"
-version = "1.0.1"
+version = "1.0.2"
 description = "Furqaan - Lightweight Spotify-inspired Quran Audio Player"
 authors = ["ayoubanlouf"]
 edition = "2024"

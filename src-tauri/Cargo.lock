@@ -1095,7 +1095,7 @@ dependencies = [
 
 [[package]]
 name = "furqaan"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "discord-rich-presence",
  "futures-util",

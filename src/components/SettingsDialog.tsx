@@ -377,7 +377,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-bold text-[var(--text-primary)]">
-                  Furqaan v1.0.1
+                  Furqaan v1.0.2
                 </div>
                 <div className="text-xs text-[var(--text-muted)] mt-0.5">
                   {updateStatus ?? t("autoUpdateHint")}
