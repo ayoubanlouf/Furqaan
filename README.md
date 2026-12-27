@@ -1,9 +1,11 @@
 <div align="center">
   <img src="public/furqaan-icon.svg" width="96" height="96" alt="Furqaan Logo" />
   <h1>Furqaan</h1>
-  <p><strong>A fast, lightweight, ad-free Quran audio player for desktop.</strong></p>
+  <p><strong>A fast, lightweight, ad-free Quran audio player for desktop and the web.</strong></p>
   <p>
-    <a href="https://github.com/ayoubanlouf/Furqaan/releases/latest">Download for Windows</a> •
+    <a href="https://furqaan-web.vercel.app/play">Open Web Player</a> •
+    <a href="https://furqaan-web.vercel.app/download">Download for Windows</a> •
+    <a href="https://furqaan-web.vercel.app">Website</a> •
     <a href="#features">Features</a> •
     <a href="#keyboard-shortcuts">Shortcuts</a> •
     <a href="#development">Development</a>
@@ -21,7 +23,8 @@
 - **Playlists, Favorites & Queue Management:** Create custom playlists, pin favorite reciters and collections, reorder your playback queue, and resume right where you left off.
 - **Smart Multilingual Search:** Search by surah or reciter in English or Arabic with typo- and transliteration-tolerant matching.
 - **Customizable Themes & Languages:** Choose between *Obscure*, *Dark*, and *Light* surfaces with 6 accent colors, and switch between **English**, **العربية (RTL)**, and **Français**.
-- **Native Windows Integration:** Background system tray playback, hardware media key & lock-screen overlay support, Discord Rich Presence, launch on startup, and automatic updates.
+- **Desktop & Web Player (PWA):** Run natively on Windows or listen directly in any browser at [furqaan-web.vercel.app](https://furqaan-web.vercel.app), with installable PWA support.
+- **Native Windows App:** Background system tray playback, hardware media key & lock-screen overlay support, Discord Rich Presence, launch on startup, and automatic updates.
 
 ## Keyboard Shortcuts
 
