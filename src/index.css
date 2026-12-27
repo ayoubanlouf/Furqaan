@@ -188,16 +188,45 @@ body,
 
 .bento-grid-card {
   background-color: var(--bg-elevated);
+  background-image: radial-gradient(
+    ellipse 110% 85% at 10% 0%,
+    color-mix(in srgb, var(--accent-emerald-glow-soft) 45%, transparent) 0%,
+    transparent 65%
+  );
   border: 1px solid var(--border-subtle);
   transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bento-grid-card:nth-child(4n+2) {
+  background-image: radial-gradient(
+    ellipse 110% 85% at 90% 100%,
+    color-mix(in srgb, var(--accent-emerald-glow-soft) 45%, transparent) 0%,
+    transparent 65%
+  );
+}
+
+.bento-grid-card:nth-child(4n+3) {
+  background-image: radial-gradient(
+    ellipse 110% 85% at 88% 0%,
+    color-mix(in srgb, var(--accent-emerald-glow-soft) 45%, transparent) 0%,
+    transparent 65%
+  );
+}
+
+.bento-grid-card:nth-child(4n+4) {
+  background-image: radial-gradient(
+    ellipse 110% 85% at 12% 100%,
+    color-mix(in srgb, var(--accent-emerald-glow-soft) 45%, transparent) 0%,
+    transparent 65%
+  );
 }
 
 .bento-grid-card:hover {
   background-color: var(--bg-hover);
   background-image: radial-gradient(
-    ellipse 115% 85% at 10% 0%,
+    ellipse 115% 85% at 50% 0%,
     var(--accent-emerald-glow-soft) 0%,
-    transparent 70%
+    transparent 72%
   );
   border-color: color-mix(in srgb, var(--accent-emerald) 40%, transparent);
   box-shadow: 0 10px 26px -14px var(--accent-emerald-glow);
