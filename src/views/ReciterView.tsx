@@ -18,7 +18,7 @@ import {
   TrackRef,
 } from "../types";
 import { ContextMenuTarget } from "../components/ContextMenu";
-import { getReciterPalette, ReciterCover } from "../components/ReciterCover";
+import { ReciterCover } from "../components/ReciterCover";
 import { TrackRow } from "../components/TrackRow";
 import { useI18n } from "../i18n";
 
@@ -101,7 +101,6 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
 
   if (!activeMoshaf) return null;
 
-  const palette = getReciterPalette(reciter.id);
   const downloadedCount = tracks.filter((t) =>
     downloadedTrackKeys.has(t.trackKey)
   ).length;
@@ -139,7 +138,8 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
       <header
         className="relative px-6 pt-7 pb-6 border-b border-[var(--border-subtle)] space-y-5 overflow-hidden"
         style={{
-          background: `radial-gradient(ellipse 80% 110% at 15% 0%, ${palette.glow} 0%, transparent 72%)`,
+          background:
+            "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
         }}
       >
         <div className="flex flex-col sm:flex-row sm:items-end gap-5">

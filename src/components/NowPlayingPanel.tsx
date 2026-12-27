@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { Reciter, TrackRef } from "../types";
-import { getReciterPalette, ReciterCover } from "./ReciterCover";
+import { ReciterCover } from "./ReciterCover";
 import { useI18n } from "../i18n";
 
 interface NowPlayingPanelProps {
@@ -65,9 +65,6 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
 
   const surah = currentTrack
     ? SURAH_BY_NUMBER.get(currentTrack.surahNumber)
-    : null;
-  const palette = currentTrack
-    ? getReciterPalette(currentTrack.reciterId)
     : null;
 
   const upcoming = queue
@@ -127,13 +124,11 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
           currentTrack && surah ? (
             <>
               <div className="relative">
-                {palette && (
-                  <div
-                    aria-hidden="true"
-                    className="absolute -inset-3 rounded-3xl blur-2xl opacity-35 pointer-events-none"
-                    style={{ background: palette.glow }}
-                  />
-                )}
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-3 rounded-3xl blur-2xl opacity-35 pointer-events-none"
+                  style={{ background: "var(--accent-emerald-glow)" }}
+                />
                 <ReciterCover
                   reciterId={currentTrack.reciterId}
                   reciterName={currentTrack.reciterName}
