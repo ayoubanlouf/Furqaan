@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { CheckCircle2, Download, MoreHorizontal, Pause, Play, Trash2 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
+import { arabicNormalize } from "../services/fuzzySearch";
 import { DownloadProgressEvent, HistoryItem, Playlist, TrackRef } from "../types";
 import { ContextMenuTarget } from "../components/ContextMenu";
 import { PlaylistMosaicCover } from "../components/ReciterCover";
@@ -9,6 +10,7 @@ import { useI18n } from "../i18n";
 
 interface PlaylistViewProps {
   playlist: Playlist;
+  searchQuery?: string;
   favoriteTrackKeys: Set<string>;
   downloadedTrackKeys: Set<string>;
   downloadProgressMap: Map<string, DownloadProgressEvent>;
@@ -27,6 +29,7 @@ interface PlaylistViewProps {
 
 export const PlaylistView: React.FC<PlaylistViewProps> = ({
   playlist,
+  searchQuery = "",
   favoriteTrackKeys,
   downloadedTrackKeys,
   downloadProgressMap,
@@ -54,6 +57,26 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
     currentTrackKey && playlistKeySet.has(currentTrackKey)
   );
   const lastHistoryItem = history.find((h) => playlistKeySet.has(h.trackKey));
+
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const qAr = arabicNormalize(searchQuery);
+    const entries = playlist.tracks.map((track, idx) => ({ track, idx }));
+    if (!q) return entries;
+    return entries.filter(({ track }) => {
+      const s = SURAH_BY_NUMBER.get(track.surahNumber);
+      return (
+        String(track.surahNumber) === q ||
+        track.reciterName.toLowerCase().includes(q) ||
+        track.moshafName.toLowerCase().includes(q) ||
+        (s &&
+          (s.transliteration.toLowerCase().includes(q) ||
+            s.nameEn.toLowerCase().includes(q) ||
+            s.nameAr.includes(searchQuery.trim()) ||
+            (qAr.length > 0 && arabicNormalize(s.nameAr).includes(qAr))))
+      );
+    });
+  }, [playlist.tracks, searchQuery]);
 
   const handlePrimaryPlay = () => {
     if (playlist.tracks.length === 0) return;
@@ -191,9 +214,13 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
               {t("playlistEmptyHint")}
             </p>
           </div>
+        ) : filteredEntries.length === 0 ? (
+          <div className="py-12 text-center text-sm text-[var(--text-muted)]">
+            {t("noMatchesFor")} "{searchQuery.trim()}"
+          </div>
         ) : (
           <div className="space-y-0.5">
-            {playlist.tracks.map((track, idx) => {
+            {filteredEntries.map(({ track, idx }) => {
               const surah = SURAH_BY_NUMBER.get(track.surahNumber);
               return (
                 <TrackRow

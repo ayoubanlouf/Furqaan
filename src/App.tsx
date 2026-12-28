@@ -345,6 +345,7 @@ export function App() {
     if (isTauriRuntime()) return;
     const onPopState = () => {
       if (navIndexRef.current > 0) {
+        setGlobalQuery("");
         setNavIndex((i) => Math.max(0, i - 1));
       }
     };
@@ -369,9 +370,14 @@ export function App() {
     [navIndex]
   );
 
-  const goBack = () => setNavIndex((i) => Math.max(0, i - 1));
-  const goForward = () =>
+  const goBack = () => {
+    setGlobalQuery("");
+    setNavIndex((i) => Math.max(0, i - 1));
+  };
+  const goForward = () => {
+    setGlobalQuery("");
     setNavIndex((i) => Math.min(navStack.length - 1, i + 1));
+  };
 
   const refreshDb = useCallback(async () => {
     try {
@@ -794,6 +800,7 @@ export function App() {
                 <ReciterView
                   reciter={currentReciter}
                   initialMoshafId={activeView.moshafId}
+                  externalFilter={globalQuery}
                   isFavoriteReciter={favoriteReciterSet.has(currentReciter.id)}
                   favoriteTrackKeys={favoriteTrackKeys}
                   downloadedTrackKeys={downloadedTrackKeys}
@@ -818,6 +825,7 @@ export function App() {
               {activeView.kind === "playlist" && currentPlaylist && (
                 <PlaylistView
                   playlist={currentPlaylist}
+                  searchQuery={globalQuery}
                   favoriteTrackKeys={favoriteTrackKeys}
                   downloadedTrackKeys={downloadedTrackKeys}
                   downloadProgressMap={downloadProgressMap}

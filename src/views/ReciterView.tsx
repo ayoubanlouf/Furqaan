@@ -27,6 +27,7 @@ import { useI18n } from "../i18n";
 interface ReciterViewProps {
   reciter: Reciter;
   initialMoshafId?: number;
+  externalFilter?: string;
   isFavoriteReciter: boolean;
   favoriteTrackKeys: Set<string>;
   downloadedTrackKeys: Set<string>;
@@ -48,6 +49,7 @@ interface ReciterViewProps {
 export const ReciterView: React.FC<ReciterViewProps> = ({
   reciter,
   initialMoshafId,
+  externalFilter = "",
   isFavoriteReciter,
   favoriteTrackKeys,
   downloadedTrackKeys,
@@ -87,9 +89,10 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
   }, [activeMoshaf, reciter]);
 
   const filteredTracks = useMemo(() => {
-    const q = surahFilter.trim().toLowerCase();
+    const rawFilter = externalFilter.trim() ? externalFilter : surahFilter;
+    const q = rawFilter.trim().toLowerCase();
     if (!q) return tracks;
-    const qAr = arabicNormalize(surahFilter);
+    const qAr = arabicNormalize(rawFilter);
     return tracks.filter((t) => {
       const s = SURAHS[t.surahNumber - 1];
       if (!s) return false;
@@ -97,11 +100,11 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
         String(s.number) === q ||
         s.transliteration.toLowerCase().includes(q) ||
         s.nameEn.toLowerCase().includes(q) ||
-        s.nameAr.includes(surahFilter.trim()) ||
+        s.nameAr.includes(rawFilter.trim()) ||
         (qAr.length > 0 && arabicNormalize(s.nameAr).includes(qAr))
       );
     });
-  }, [surahFilter, tracks]);
+  }, [externalFilter, surahFilter, tracks]);
 
   if (!activeMoshaf) return null;
 

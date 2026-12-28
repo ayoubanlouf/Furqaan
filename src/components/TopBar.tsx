@@ -178,17 +178,31 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="search"
             value={globalQuery}
             onFocus={() => {
-              if (activeView.kind !== "search") {
+              if (
+                activeView.kind !== "search" &&
+                activeView.kind !== "playlist" &&
+                activeView.kind !== "reciter"
+              ) {
                 onNavigate({ kind: "search" });
               }
             }}
             onChange={(e) => {
               onGlobalQueryChange(e.target.value);
-              if (activeView.kind !== "search") {
+              if (
+                activeView.kind !== "search" &&
+                activeView.kind !== "playlist" &&
+                activeView.kind !== "reciter"
+              ) {
                 onNavigate({ kind: "search" });
               }
             }}
-            placeholder={t("searchPlaceholder")}
+            placeholder={
+              activeView.kind === "playlist"
+                ? t("filterSurahs")
+                : activeView.kind === "reciter"
+                ? t("filterSurahs")
+                : t("searchPlaceholder")
+            }
             className="w-full h-10 pl-10 pr-16 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] focus:border-[var(--accent-emerald)] focus:ring-2 focus:ring-[var(--accent-emerald-soft)] outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
           />
           {globalQuery ? (
