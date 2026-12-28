@@ -37,7 +37,7 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
     <div
       ref={scrollRef}
       id="website-scroll"
-      className="h-screen overflow-y-auto bg-[#090c10] text-[#f3f5f8] flex flex-col selection:bg-[#10b981]/30"
+      className="h-screen supports-[height:100dvh]:h-[100dvh] overflow-y-auto bg-[#090c10] text-[#f3f5f8] flex flex-col selection:bg-[#10b981]/30"
       style={{
         backgroundImage:
           "radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.14) 0%, rgba(245, 158, 11, 0.04) 45%, transparent 75%)",

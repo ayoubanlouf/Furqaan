@@ -58,7 +58,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="h-16 shrink-0 glass-surface border-t border-[var(--border-subtle)] px-2 flex items-center justify-around select-none z-30"
+      className="min-h-16 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shrink-0 glass-surface border-t border-[var(--border-subtle)] px-2 flex items-center justify-around select-none z-30"
     >
       {items.map((item) => {
         const Icon = item.icon;

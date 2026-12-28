@@ -654,7 +654,7 @@ export function App() {
         e.preventDefault();
         setContextMenu(null);
       }}
-      className="h-screen w-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden"
+      className="h-screen supports-[height:100dvh]:h-[100dvh] w-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden"
     >
       <TopBar
         canGoBack={navIndex > 0}
