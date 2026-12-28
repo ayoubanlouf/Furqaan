@@ -7,7 +7,6 @@ import {
   MoreHorizontal,
   Pause,
   Play,
-  Search,
   Trash2,
 } from "lucide-react";
 import { SURAHS } from "../data/surahs";
@@ -73,12 +72,9 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
     initialMoshafId ?? reciter.moshaf[0]?.id ?? 0
   );
   const { t } = useI18n();
-  const [surahFilter, setSurahFilter] = useState("");
-  const [inlineSearchFocused, setInlineSearchFocused] = useState(false);
 
   useEffect(() => {
     setSelectedMoshafId(initialMoshafId ?? reciter.moshaf[0]?.id ?? 0);
-    setSurahFilter("");
   }, [reciter.id, initialMoshafId, reciter.moshaf]);
 
   const activeMoshaf =
@@ -92,10 +88,9 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
   }, [activeMoshaf, reciter]);
 
   const filteredTracks = useMemo(() => {
-    const rawFilter = externalFilter.trim() ? externalFilter : surahFilter;
-    const q = rawFilter.trim().toLowerCase();
+    const q = externalFilter.trim().toLowerCase();
     if (!q) return tracks;
-    const qAr = arabicNormalize(rawFilter);
+    const qAr = arabicNormalize(externalFilter);
     return tracks.filter((t) => {
       const s = SURAHS[t.surahNumber - 1];
       if (!s) return false;
@@ -103,11 +98,11 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
         String(s.number) === q ||
         s.transliteration.toLowerCase().includes(q) ||
         s.nameEn.toLowerCase().includes(q) ||
-        s.nameAr.includes(rawFilter.trim()) ||
+        s.nameAr.includes(externalFilter.trim()) ||
         (qAr.length > 0 && arabicNormalize(s.nameAr).includes(qAr))
       );
     });
-  }, [externalFilter, surahFilter, tracks]);
+  }, [externalFilter, tracks]);
 
   if (!activeMoshaf) return null;
 
@@ -142,15 +137,11 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
     onPlayQueue(tracks, 0);
   };
 
-  const collapseHeader = Boolean(
-    isMobileSearchActive || inlineSearchFocused || surahFilter.trim().length > 0
-  );
-
   return (
     <div className="pb-16">
       <div
         className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-          collapseHeader
+          isMobileSearchActive
             ? "grid-rows-[0fr] opacity-0 md:grid-rows-[1fr] md:opacity-100"
             : "grid-rows-[1fr] opacity-100"
         }`}
@@ -317,21 +308,19 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
         </div>
       </div>
 
-      {/* Surah Filter + List */}
-      <div className="px-6 pt-3 md:pt-5 space-y-4">
-        <div className="relative max-w-sm">
-          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={surahFilter}
-            onFocus={() => setInlineSearchFocused(true)}
-            onBlur={() => setInlineSearchFocused(false)}
-            onChange={(e) => setSurahFilter(e.target.value)}
-            placeholder="Filter surahs by name or number..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[var(--accent-emerald)] outline-none text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-          />
+      {isMobileSearchActive && (
+        <div className="md:hidden px-6 pt-3 pb-1 flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <span className="font-bold text-[var(--text-primary)] truncate">
+            {reciter.name}
+          </span>
+          <span className="tabular-nums shrink-0">
+            {filteredTracks.length} / {tracks.length}
+          </span>
         </div>
+      )}
 
+      {/* Surah List */}
+      <div className="px-6 pt-3 md:pt-5 space-y-4">
         <div className="space-y-0.5">
           {filteredTracks.map((track) => {
             const fullIdx = tracks.findIndex(
