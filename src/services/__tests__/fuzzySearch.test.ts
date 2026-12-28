@@ -34,4 +34,20 @@ describe("fuzzySearch", () => {
     expect(matches.length).toBeGreaterThan(0);
     expect(matches[0].number).toBe(36);
   });
+
+  it("suggests Arabic reciters with typos or missing hamzas", () => {
+    const matches = findClosestReciters(sampleReciters, "العفسي");
+    expect(matches.length).toBeGreaterThan(0);
+    expect(matches[0].id).toBe(1);
+  });
+
+  it("suggests Arabic surahs with typos or teh marbuta variants", () => {
+    const matches = findClosestSurahs(SURAHS, "البقره");
+    expect(matches.length).toBeGreaterThan(0);
+    expect(matches[0].number).toBe(2);
+
+    const typoMatches = findClosestSurahs(SURAHS, "الفاتحه");
+    expect(typoMatches.length).toBeGreaterThan(0);
+    expect(typoMatches[0].number).toBe(1);
+  });
 });

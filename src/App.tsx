@@ -725,7 +725,18 @@ export function App() {
           </>
         )}
 
-        <main className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden">
+        <main
+          className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden"
+          style={
+            isMobile
+              ? {
+                  borderBottomLeftRadius: 0,
+                  borderBottomRightRadius: 0,
+                  borderBottomWidth: 0,
+                }
+              : undefined
+          }
+        >
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
             <motion.div
               key={`${activeView.kind}-${

@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { Heart, Play, Sparkles } from "lucide-react";
 import { SURAHS } from "../data/surahs";
-import { findClosestReciters, findClosestSurahs } from "../services/fuzzySearch";
+import {
+  arabicNormalize,
+  findClosestReciters,
+  findClosestSurahs,
+} from "../services/fuzzySearch";
 import { toTrackRef } from "../services/mp3quran";
 import { Reciter, TrackRef } from "../types";
 import { ReciterCover } from "../components/ReciterCover";
@@ -41,6 +45,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   );
 
   const normalized = query.trim().toLowerCase();
+  const normalizedAr = arabicNormalize(query);
 
   const matchingReciters = useMemo(() => {
     if (filter === "surahs") return [];
@@ -55,10 +60,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
       .filter(
         (r) =>
           r.name.toLowerCase().includes(normalized) ||
-          r.nameAr.includes(query.trim())
+          r.nameAr.includes(query.trim()) ||
+          (normalizedAr.length > 0 && arabicNormalize(r.nameAr).includes(normalizedAr))
       )
       .slice(0, 80);
-  }, [filter, normalized, query, reciters]);
+  }, [filter, normalized, normalizedAr, query, reciters]);
 
   const matchingSurahs = useMemo(() => {
     if (filter === "full114") return [];
@@ -68,9 +74,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
         String(s.number) === normalized ||
         s.transliteration.toLowerCase().includes(normalized) ||
         s.nameEn.toLowerCase().includes(normalized) ||
-        s.nameAr.includes(query.trim())
+        s.nameAr.includes(query.trim()) ||
+        (normalizedAr.length > 0 && arabicNormalize(s.nameAr).includes(normalizedAr))
     );
-  }, [filter, normalized, query]);
+  }, [filter, normalized, normalizedAr, query]);
 
   const suggestedReciters = useMemo(() => {
     if (!normalized || matchingReciters.length >= 6 || filter === "surahs") {

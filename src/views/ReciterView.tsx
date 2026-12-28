@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { SURAHS } from "../data/surahs";
+import { arabicNormalize } from "../services/fuzzySearch";
 import { makeTrackKey, toTrackRef } from "../services/mp3quran";
 import {
   DownloadProgressEvent,
@@ -88,6 +89,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
   const filteredTracks = useMemo(() => {
     const q = surahFilter.trim().toLowerCase();
     if (!q) return tracks;
+    const qAr = arabicNormalize(surahFilter);
     return tracks.filter((t) => {
       const s = SURAHS[t.surahNumber - 1];
       if (!s) return false;
@@ -95,7 +97,8 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
         String(s.number) === q ||
         s.transliteration.toLowerCase().includes(q) ||
         s.nameEn.toLowerCase().includes(q) ||
-        s.nameAr.includes(surahFilter.trim())
+        s.nameAr.includes(surahFilter.trim()) ||
+        (qAr.length > 0 && arabicNormalize(s.nameAr).includes(qAr))
       );
     });
   }, [surahFilter, tracks]);

@@ -1,5 +1,23 @@
 import { Reciter, SurahMeta } from "../types";
 
+export function hasArabic(input: string): boolean {
+  return /[\u0600-\u06FF]/.test(input);
+}
+
+export function arabicNormalize(input: string): string {
+  return input
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/[^\u0621-\u064A0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function phoneticNormalize(input: string): string {
   return input
     .toLowerCase()
@@ -72,14 +90,18 @@ export function findClosestReciters(
   query: string,
   limit = 8
 ): Reciter[] {
-  const qNorm = phoneticNormalize(query);
+  const isArabic = hasArabic(query);
+  const qNorm = isArabic ? arabicNormalize(query) : phoneticNormalize(query);
   if (!qNorm || qNorm.length < 2) return [];
 
   const maxAllowed = Math.max(2, Math.floor(qNorm.length * 0.45));
   return reciters
     .map((r) => ({
       reciter: r,
-      score: scoreMatch(qNorm, phoneticNormalize(r.name)),
+      score: scoreMatch(
+        qNorm,
+        isArabic ? arabicNormalize(r.nameAr) : phoneticNormalize(r.name)
+      ),
     }))
     .filter((x) => x.score <= maxAllowed)
     .sort((a, b) => a.score - b.score || b.reciter.maxSurahs - a.reciter.maxSurahs)
@@ -92,17 +114,20 @@ export function findClosestSurahs(
   query: string,
   limit = 6
 ): SurahMeta[] {
-  const qNorm = phoneticNormalize(query);
+  const isArabic = hasArabic(query);
+  const qNorm = isArabic ? arabicNormalize(query) : phoneticNormalize(query);
   if (!qNorm || qNorm.length < 2) return [];
 
   const maxAllowed = Math.max(2, Math.floor(qNorm.length * 0.45));
   return surahs
     .map((s) => ({
       surah: s,
-      score: Math.min(
-        scoreMatch(qNorm, phoneticNormalize(s.transliteration)),
-        scoreMatch(qNorm, phoneticNormalize(s.nameEn))
-      ),
+      score: isArabic
+        ? scoreMatch(qNorm, arabicNormalize(s.nameAr))
+        : Math.min(
+            scoreMatch(qNorm, phoneticNormalize(s.transliteration)),
+            scoreMatch(qNorm, phoneticNormalize(s.nameEn))
+          ),
     }))
     .filter((x) => x.score <= maxAllowed)
     .sort((a, b) => a.score - b.score)
