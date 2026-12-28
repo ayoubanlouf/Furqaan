@@ -83,11 +83,21 @@ export const TopBar: React.FC<TopBarProps> = ({
       className="h-14 shrink-0 px-3 flex items-center justify-between gap-3 select-none drag-region"
     >
       {/* Left: Brand + History Nav */}
-      <div className="flex items-center gap-2.5 no-drag">
+      <div className="flex items-center gap-1.5 md:gap-2.5 no-drag">
+        {canGoBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={t("goBack")}
+            className="md:hidden w-8 h-8 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onNavigate({ kind: "home" })}
-          className="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer"
+          className="flex items-center gap-2 px-1.5 md:px-2 py-1 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer"
           title="Furqaan"
         >
           <div

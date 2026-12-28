@@ -25,6 +25,7 @@ import { fetchRecitersCatalog } from "./services/mp3quran";
 import {
   cancelAllDownloads,
   checkForAppUpdate,
+  isTauriRuntime,
   dbAddTrackToPlaylist,
   dbCreatePlaylist,
   dbDeleteDownload,
@@ -337,10 +338,27 @@ export function App() {
     window.addEventListener("mouseup", onUp);
   };
 
+  const navIndexRef = useRef(0);
+  navIndexRef.current = navIndex;
+
+  useEffect(() => {
+    if (isTauriRuntime()) return;
+    const onPopState = () => {
+      if (navIndexRef.current > 0) {
+        setNavIndex((i) => Math.max(0, i - 1));
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   const navigate = useCallback(
     (view: ViewPage) => {
       if (view.kind !== "search") {
         setGlobalQuery("");
+      }
+      if (!isTauriRuntime()) {
+        window.history.pushState({ furqaanNav: true }, "");
       }
       setNavStack((prev) => {
         const sliced = prev.slice(0, navIndex + 1);
