@@ -94,19 +94,43 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
   if (!menu) return null;
 
-  // Keep menu inside viewport
+  const isMobileSheet =
+    typeof window !== "undefined" && window.innerWidth < 768;
+
+  // Keep menu inside viewport on desktop
   const left = Math.min(menu.x, window.innerWidth - 248);
   const top = Math.min(menu.y, window.innerHeight - 340);
 
-  const itemClass =
-    "w-full px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center gap-2.5 cursor-pointer transition-colors";
+  const itemClass = isMobileSheet
+    ? "w-full px-4 py-3 text-left text-sm font-medium text-[var(--text-primary)] active:bg-[var(--bg-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+    : "w-full px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center gap-2.5 cursor-pointer transition-colors";
 
   return (
-    <div
-      ref={menuRef}
-      style={{ left: `${Math.max(8, left)}px`, top: `${Math.max(8, top)}px` }}
-      className="fixed w-56 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl z-[100] select-none"
-    >
+    <>
+      {isMobileSheet && (
+        <div
+          onClick={onClose}
+          className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-[99]"
+        />
+      )}
+      <div
+        ref={menuRef}
+        style={
+          isMobileSheet
+            ? undefined
+            : { left: `${Math.max(8, left)}px`, top: `${Math.max(8, top)}px` }
+        }
+        className={
+          isMobileSheet
+            ? "fixed inset-x-0 bottom-0 pb-4 pt-2 rounded-t-3xl bg-[var(--bg-elevated)] border-t border-[var(--border-strong)] shadow-2xl z-[100] select-none max-h-[80vh] overflow-y-auto"
+            : "fixed w-56 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl z-[100] select-none"
+        }
+      >
+        {isMobileSheet && (
+          <div className="flex justify-center pb-2">
+            <div className="w-10 h-1 rounded-full bg-white/20" />
+          </div>
+        )}
       {menu.target.kind === "track" && (() => {
         const track = menu.target.track;
         const surah = SURAH_BY_NUMBER.get(track.surahNumber);
@@ -409,6 +433,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           </>
         );
       })()}
-    </div>
+      </div>
+    </>
   );
 };

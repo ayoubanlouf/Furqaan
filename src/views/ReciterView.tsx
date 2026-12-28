@@ -151,7 +151,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
             "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-end gap-5">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:text-left gap-5">
           <ReciterCover
             reciterId={reciter.id}
             reciterName={reciter.name}
@@ -160,11 +160,11 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
             rounded="2xl"
           />
 
-          <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex-1 min-w-0 space-y-2 w-full">
             <div className="font-arabic text-2xl text-[var(--accent-emerald)]">
               {reciter.nameAr}
             </div>
-            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+            <h1 className="text-2xl lg:text-4xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
               {reciter.name}
             </h1>
             <p className="text-xs text-[var(--text-secondary)] tabular-nums">
@@ -172,7 +172,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
               {downloadedCount} {t("offlineCount")}
             </p>
 
-            <div className="flex items-center gap-2.5 flex-wrap pt-2">
+            <div className="flex items-center justify-center sm:justify-start gap-2.5 flex-wrap pt-2">
               <button
                 type="button"
                 disabled={isThisMoshafActive && isPlaying}

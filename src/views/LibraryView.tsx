@@ -76,7 +76,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {(
           [
             { id: "playlists", label: `${t("playlists")} (${playlists.length})`, icon: ListMusic },
@@ -90,14 +90,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              className={`h-9 shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                 tab === item.id
                   ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
                   : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              {item.label}
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{item.label}</span>
             </button>
           );
         })}

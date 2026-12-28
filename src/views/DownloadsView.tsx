@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Download, Loader2, Play, Trash2, XCircle } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { toTrackRef } from "../services/mp3quran";
@@ -39,6 +39,12 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
   onDeleteDownload,
   onDeleteMoshafDownloads,
 }) => {
+  const [pendingDelete, setPendingDelete] = useState<
+    | { type: "moshaf"; reciterId: number; moshafId: number; label: string }
+    | { type: "track"; trackKey: string; label: string }
+    | null
+  >(null);
+
   const reciterMap = useMemo(
     () => new Map(reciters.map((r) => [r.id, r])),
     [reciters]
@@ -169,17 +175,22 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
           {groupedByMoshaf.map((g) => (
             <div
               key={`${g.reciterId}:${g.moshafId}`}
-              className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-4"
+              onClick={() => onOpenReciter(g.reciterId, g.moshafId)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpenReciter(g.reciterId, g.moshafId);
+                }
+              }}
+              className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors space-y-4 cursor-pointer"
             >
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenReciter(g.reciterId, g.moshafId)}
-                    className="text-base font-bold text-[var(--text-primary)] hover:underline cursor-pointer"
-                  >
+                  <div className="text-base font-bold text-[var(--text-primary)]">
                     {g.reciterName}
-                  </button>
+                  </div>
                   <div className="text-xs text-[var(--text-muted)] tabular-nums">
                     {g.moshafName} · {g.items.length} Surahs ·{" "}
                     {formatBytes(g.totalBytes)}
@@ -190,7 +201,10 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
                   {g.tracks.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => onPlayQueue(g.tracks, 0)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onPlayQueue(g.tracks, 0);
+                      }}
                       className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--accent-emerald)] text-[#04110b] text-xs font-bold cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
@@ -199,9 +213,15 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
                   )}
                   <button
                     type="button"
-                    onClick={() =>
-                      onDeleteMoshafDownloads(g.reciterId, g.moshafId)
-                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPendingDelete({
+                        type: "moshaf",
+                        reciterId: g.reciterId,
+                        moshafId: g.moshafId,
+                        label: `${g.reciterName} (${g.items.length} Surahs)`,
+                      });
+                    }}
                     className="p-2 rounded-full bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-rose-400 cursor-pointer"
                     title="Delete all downloaded surahs for this recitation"
                     aria-label="Delete all downloaded surahs for this recitation"
@@ -214,28 +234,27 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
                 {g.items.map((item) => {
                   const surah = SURAH_BY_NUMBER.get(item.surahNumber);
-                  const trackIdx = g.tracks.findIndex(
-                    (t) => t.surahNumber === item.surahNumber
-                  );
+                  const surahLabel = `${item.surahNumber}. ${surah?.transliteration ?? "Surah"}`;
                   return (
                     <div
                       key={item.trackKey}
                       className="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs"
                     >
+                      <span className="truncate text-left text-[var(--text-primary)] tabular-nums">
+                        {surahLabel}
+                      </span>
                       <button
                         type="button"
-                        onClick={() =>
-                          trackIdx >= 0 && onPlayQueue(g.tracks, trackIdx)
-                        }
-                        className="truncate text-left text-[var(--text-primary)] hover:text-[var(--accent-emerald)] cursor-pointer tabular-nums"
-                      >
-                        {item.surahNumber}. {surah?.transliteration ?? "Surah"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteDownload(item.trackKey)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPendingDelete({
+                            type: "track",
+                            trackKey: item.trackKey,
+                            label: `${surahLabel} (${g.reciterName})`,
+                          });
+                        }}
                         aria-label={`Remove ${surah?.transliteration ?? "surah"}`}
-                        className="text-[var(--text-muted)] hover:text-rose-400 opacity-0 group-hover:opacity-100 cursor-pointer shrink-0"
+                        className="text-[var(--text-muted)] hover:text-rose-400 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer shrink-0 p-0.5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -245,6 +264,56 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setPendingDelete(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm delete download"
+            className="w-full max-w-sm rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-[var(--text-primary)]">
+                Delete offline download?
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Remove <span className="font-semibold text-[var(--text-primary)]">{pendingDelete.label}</span> from offline storage?
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="px-4 py-2 rounded-full bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (pendingDelete.type === "moshaf") {
+                    onDeleteMoshafDownloads(
+                      pendingDelete.reciterId,
+                      pendingDelete.moshafId
+                    );
+                  } else {
+                    onDeleteDownload(pendingDelete.trackKey);
+                  }
+                  setPendingDelete(null);
+                }}
+                className="px-4 py-2 rounded-full bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

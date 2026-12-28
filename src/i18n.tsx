@@ -43,6 +43,7 @@ const TRANSLATIONS = {
 
     // Sidebar
     yourLibrary: "Your Library",
+    navLibrary: "Library",
     create: "Create",
     all: "All",
     playlists: "Playlists",
@@ -50,6 +51,7 @@ const TRANSLATIONS = {
     surahs: "Surahs",
     likedSurahs: "Liked Surahs",
     offlineLibrary: "Offline Library",
+    navDownloads: "Downloads",
     downloaded: "downloaded",
     playlist: "Playlist",
     reciter: "Reciter",
@@ -185,6 +187,7 @@ const TRANSLATIONS = {
 
     // Sidebar
     yourLibrary: "مكتبتك",
+    navLibrary: "المكتبة",
     create: "إنشاء",
     all: "الكل",
     playlists: "قوائم التشغيل",
@@ -192,6 +195,7 @@ const TRANSLATIONS = {
     surahs: "السور",
     likedSurahs: "السور المفضلة",
     offlineLibrary: "التنزيلات",
+    navDownloads: "التنزيلات",
     downloaded: "محمّلة",
     playlist: "قائمة تشغيل",
     reciter: "قارئ",
@@ -327,6 +331,7 @@ const TRANSLATIONS = {
 
     // Sidebar
     yourLibrary: "Bibliothèque",
+    navLibrary: "Biblio",
     create: "Créer",
     all: "Tout",
     playlists: "Playlists",
@@ -334,6 +339,7 @@ const TRANSLATIONS = {
     surahs: "Sourates",
     likedSurahs: "Sourates aimées",
     offlineLibrary: "Hors ligne",
+    navDownloads: "Téléch.",
     downloaded: "téléchargées",
     playlist: "Playlist",
     reciter: "Réciteur",

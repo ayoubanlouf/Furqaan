@@ -129,7 +129,7 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           >
             {surah.number}. {surah.transliteration}
           </span>
-          <span className="font-arabic text-base text-[var(--text-secondary)] shrink-0">
+          <span className="hidden sm:inline font-arabic text-base text-[var(--text-secondary)] shrink-0">
             {surah.nameAr}
           </span>
         </div>

@@ -456,24 +456,44 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                   </label>
                 </div>
               </>
-            ) : (
-              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-sm font-bold text-[var(--text-primary)]">
-                    Furqaan Web Player
+            ) : (() => {
+              const isMobileWeb =
+                typeof navigator !== "undefined" &&
+                (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+                  window.innerWidth < 768);
+              return isMobileWeb ? (
+                <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-bold text-[var(--text-primary)]">
+                      Furqaan Web Player
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                      Always up to date in your browser. Native Android app coming soon.
+                    </div>
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Always up to date in your browser. Want tray &amp; desktop media keys?
-                  </div>
+                  <span className="px-3.5 py-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold shrink-0">
+                    Android Soon
+                  </span>
                 </div>
-                <a
-                  href="/download"
-                  className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold shrink-0"
-                >
-                  Get Windows App
-                </a>
-              </div>
-            )}
+              ) : (
+                <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-bold text-[var(--text-primary)]">
+                      Furqaan Web Player
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                      Always up to date in your browser. Want tray &amp; desktop media keys?
+                    </div>
+                  </div>
+                  <a
+                    href="/download"
+                    className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold shrink-0"
+                  >
+                    Get Windows App
+                  </a>
+                </div>
+              );
+            })()}
 
             <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">

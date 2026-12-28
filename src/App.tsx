@@ -8,6 +8,11 @@ import {
 import { CreatePlaylistDialog } from "./components/CreatePlaylistDialog";
 import { NowPlayingPanel } from "./components/NowPlayingPanel";
 import { PlayerBar } from "./components/PlayerBar";
+import { MobileBottomNav } from "./components/MobileBottomNav";
+import {
+  MobileMiniPlayer,
+  MobileNowPlayingSheet,
+} from "./components/MobileNowPlayingSheet";
 import { SettingsDialog, SystemSettings } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { ToastContainer, ToastMessage } from "./components/ToastContainer";
@@ -139,6 +144,12 @@ export function App() {
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
+  const [mobilePlayerOpen, setMobilePlayerOpen] = useState(false);
+  const isMobile = viewportWidth < 768;
+  const isTablet = viewportWidth >= 768 && viewportWidth < 1100;
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [downloadProgressMap, setDownloadProgressMap] = useState<
     Map<string, DownloadProgressEvent>
@@ -189,7 +200,9 @@ export function App() {
 
   useEffect(() => {
     const onResize = () => {
-      if (window.innerWidth < 1100) {
+      const w = window.innerWidth;
+      setViewportWidth(w);
+      if (w < 1100) {
         setRightPanelOpen(false);
       }
     };
@@ -660,35 +673,39 @@ export function App() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* Resizable 3-Column Bento Workspace */}
-      <div className="flex-1 min-h-0 px-2.5 flex">
-        <Sidebar
-          width={panelWidths.left}
-          activeView={activeView}
-          onNavigate={navigate}
-          playlists={dbState.playlists}
-          favoriteReciters={favoriteReciters}
-          favoriteTracks={dbState.favoriteTracks}
-          downloadsCount={dbState.downloads.length}
-          pinnedKeys={pinnedKeys}
-          currentTrack={player.state.currentTrack}
-          isPlaying={player.state.isPlaying}
-          history={dbState.history}
-          onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
-          onPlayQueue={(q, idx, secs) => player.playQueue(q, idx, secs)}
-          onTogglePlayPause={player.togglePlayPause}
-          onOpenContextMenu={handleOpenContextMenu}
-        />
+      {/* Resizable 3-Column Bento Workspace (adapts cleanly for Tablet & Mobile) */}
+      <div className="flex-1 min-h-0 px-2 md:px-2.5 flex relative">
+        {!isMobile && (
+          <>
+            <Sidebar
+              width={isTablet ? Math.min(240, panelWidths.left) : panelWidths.left}
+              activeView={activeView}
+              onNavigate={navigate}
+              playlists={dbState.playlists}
+              favoriteReciters={favoriteReciters}
+              favoriteTracks={dbState.favoriteTracks}
+              downloadsCount={dbState.downloads.length}
+              pinnedKeys={pinnedKeys}
+              currentTrack={player.state.currentTrack}
+              isPlaying={player.state.isPlaying}
+              history={dbState.history}
+              onOpenCreatePlaylist={() => setCreatePlaylistOpen(true)}
+              onPlayQueue={(q, idx, secs) => player.playQueue(q, idx, secs)}
+              onTogglePlayPause={player.togglePlayPause}
+              onOpenContextMenu={handleOpenContextMenu}
+            />
 
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize library panel"
-          onMouseDown={startResize("left")}
-          className="w-2.5 shrink-0 cursor-col-resize flex items-center justify-center group"
-        >
-          <div className="w-[2px] h-12 rounded-full bg-transparent group-hover:bg-[var(--accent-emerald)]/60 transition-colors" />
-        </div>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize library panel"
+              onMouseDown={startResize("left")}
+              className="w-2.5 shrink-0 cursor-col-resize flex items-center justify-center group"
+            >
+              <div className="w-[2px] h-12 rounded-full bg-transparent group-hover:bg-[var(--accent-emerald)]/60 transition-colors" />
+            </div>
+          </>
+        )}
 
         <main className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden">
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
@@ -705,6 +722,7 @@ export function App() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.14 }}
+              className={isMobile && player.state.currentTrack ? "pb-24" : undefined}
             >
               {activeView.kind === "home" && (
                 <HomeView
@@ -832,7 +850,7 @@ export function App() {
           </div>
         </main>
 
-        {rightPanelOpen && (
+        {!isMobile && !isTablet && rightPanelOpen && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -844,73 +862,153 @@ export function App() {
           </div>
         )}
 
-        <NowPlayingPanel
-          open={rightPanelOpen}
-          width={panelWidths.right}
-          currentTrack={player.state.currentTrack}
-          reciter={playingReciter}
-          queue={player.state.queue}
-          queueIndex={player.state.queueIndex}
-          isLiked={
+        {!isMobile && isTablet && rightPanelOpen && (
+          <div
+            onClick={() => setRightPanelOpen(false)}
+            className="fixed top-14 inset-x-0 bottom-0 bg-black/45 z-30"
+          />
+        )}
+
+        {!isMobile && (
+          <div
+            className={
+              isTablet && rightPanelOpen
+                ? "fixed top-14 right-2.5 bottom-[88px] z-40 shadow-2xl flex"
+                : "flex"
+            }
+          >
+            <NowPlayingPanel
+              open={rightPanelOpen}
+              width={panelWidths.right}
+              currentTrack={player.state.currentTrack}
+              reciter={playingReciter}
+              queue={player.state.queue}
+              queueIndex={player.state.queueIndex}
+              isLiked={
+                player.state.currentTrack
+                  ? favoriteTrackKeys.has(player.state.currentTrack.trackKey)
+                  : false
+              }
+              isDownloaded={
+                player.state.currentTrack
+                  ? downloadedTrackKeys.has(player.state.currentTrack.trackKey)
+                  : false
+              }
+              isFavoriteReciter={
+                player.state.currentTrack
+                  ? favoriteReciterSet.has(player.state.currentTrack.reciterId)
+                  : false
+              }
+              onClose={() => setRightPanelOpen(false)}
+              onToggleLike={handleToggleFavoriteTrack}
+              onDownloadTrack={(t) => handleDownloadTracks([t])}
+              onToggleFavoriteReciter={handleToggleFavoriteReciter}
+              onOpenReciter={(reciterId, moshafId) =>
+                navigate({ kind: "reciter", reciterId, moshafId })
+              }
+              onPlayAt={(idx) => player.playQueue(player.state.queue, idx)}
+              onMoveQueueItem={player.moveQueueItem}
+              onRemoveQueueItem={player.removeQueueItem}
+              onClearQueue={() => {
+                player.clearQueue();
+                pushToast("Cleared upcoming queue");
+              }}
+            />
+          </div>
+        )}
+
+        {isMobile && (
+          <div className="pointer-events-none absolute inset-x-3 bottom-1 z-30">
+            <div className="pointer-events-auto">
+              <MobileMiniPlayer
+                player={player.state}
+                isCurrentLiked={
+                  player.state.currentTrack
+                    ? favoriteTrackKeys.has(player.state.currentTrack.trackKey)
+                    : false
+                }
+                onExpand={() => setMobilePlayerOpen(true)}
+                onTogglePlay={player.togglePlayPause}
+                onToggleLike={handleToggleFavoriteTrack}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {isMobile ? (
+        <>
+          <MobileBottomNav
+            activeView={activeView}
+            activeDownloadsCount={activeDownloadsCount}
+            onNavigate={navigate}
+          />
+          <MobileNowPlayingSheet
+            open={mobilePlayerOpen}
+            player={player.state}
+            reciter={playingReciter}
+            isLiked={
+              player.state.currentTrack
+                ? favoriteTrackKeys.has(player.state.currentTrack.trackKey)
+                : false
+            }
+            isDownloaded={
+              player.state.currentTrack
+                ? downloadedTrackKeys.has(player.state.currentTrack.trackKey)
+                : false
+            }
+            onClose={() => setMobilePlayerOpen(false)}
+            onTogglePlay={player.togglePlayPause}
+            onNext={player.playNext}
+            onPrev={player.playPrev}
+            onSeek={player.seekTo}
+            onToggleShuffle={player.toggleShuffle}
+            onCycleRepeat={player.cycleRepeat}
+            onToggleLike={handleToggleFavoriteTrack}
+            onDownloadTrack={(t) => handleDownloadTracks([t])}
+            onOpenReciter={(reciterId, moshafId) =>
+              navigate({ kind: "reciter", reciterId, moshafId })
+            }
+            onOpenContextMenu={handleOpenContextMenu}
+            onPlayAt={(idx) => player.playQueue(player.state.queue, idx)}
+            onMoveQueueItem={player.moveQueueItem}
+            onRemoveQueueItem={player.removeQueueItem}
+            onClearQueue={() => {
+              player.clearQueue();
+              pushToast("Cleared upcoming queue");
+            }}
+          />
+        </>
+      ) : (
+        <PlayerBar
+          player={player.state}
+          isCurrentLiked={
             player.state.currentTrack
               ? favoriteTrackKeys.has(player.state.currentTrack.trackKey)
               : false
           }
-          isDownloaded={
+          isCurrentDownloaded={
             player.state.currentTrack
               ? downloadedTrackKeys.has(player.state.currentTrack.trackKey)
               : false
           }
-          isFavoriteReciter={
-            player.state.currentTrack
-              ? favoriteReciterSet.has(player.state.currentTrack.reciterId)
-              : false
-          }
-          onClose={() => setRightPanelOpen(false)}
+          rightPanelOpen={rightPanelOpen}
+          onTogglePlay={player.togglePlayPause}
+          onNext={player.playNext}
+          onPrev={player.playPrev}
+          onSeek={player.seekTo}
+          onVolumeChange={player.changeVolume}
+          onToggleMute={player.toggleMute}
+          onToggleShuffle={player.toggleShuffle}
+          onCycleRepeat={player.cycleRepeat}
           onToggleLike={handleToggleFavoriteTrack}
-          onDownloadTrack={(t) => handleDownloadTracks([t])}
-          onToggleFavoriteReciter={handleToggleFavoriteReciter}
           onOpenReciter={(reciterId, moshafId) =>
             navigate({ kind: "reciter", reciterId, moshafId })
           }
-          onPlayAt={(idx) => player.playQueue(player.state.queue, idx)}
-          onMoveQueueItem={player.moveQueueItem}
-          onRemoveQueueItem={player.removeQueueItem}
-          onClearQueue={() => {
-            player.clearQueue();
-            pushToast("Cleared upcoming queue");
-          }}
+          onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
+          onOpenContextMenu={handleOpenContextMenu}
         />
-      </div>
-
-      <PlayerBar
-        player={player.state}
-        isCurrentLiked={
-          player.state.currentTrack
-            ? favoriteTrackKeys.has(player.state.currentTrack.trackKey)
-            : false
-        }
-        isCurrentDownloaded={
-          player.state.currentTrack
-            ? downloadedTrackKeys.has(player.state.currentTrack.trackKey)
-            : false
-        }
-        rightPanelOpen={rightPanelOpen}
-        onTogglePlay={player.togglePlayPause}
-        onNext={player.playNext}
-        onPrev={player.playPrev}
-        onSeek={player.seekTo}
-        onVolumeChange={player.changeVolume}
-        onToggleMute={player.toggleMute}
-        onToggleShuffle={player.toggleShuffle}
-        onCycleRepeat={player.cycleRepeat}
-        onToggleLike={handleToggleFavoriteTrack}
-        onOpenReciter={(reciterId, moshafId) =>
-          navigate({ kind: "reciter", reciterId, moshafId })
-        }
-        onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
-        onOpenContextMenu={handleOpenContextMenu}
-      />
+      )}
 
       <CreatePlaylistDialog
         open={createPlaylistOpen}

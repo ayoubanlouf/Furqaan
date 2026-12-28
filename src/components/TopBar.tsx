@@ -117,7 +117,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </span>
         </button>
 
-        <div className="flex items-center gap-1 ml-1">
+        <div className="hidden md:flex items-center gap-1 ml-1">
           <button
             type="button"
             onClick={onBack}
@@ -146,7 +146,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={() => onNavigate({ kind: "home" })}
           aria-label={t("home")}
           title={t("home")}
-          className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+          className={`hidden md:flex w-10 h-10 rounded-full border items-center justify-center shrink-0 transition-colors cursor-pointer ${
             activeView.kind === "home"
               ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)] text-[var(--accent-emerald)]"
               : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -235,7 +235,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           aria-pressed={rightPanelOpen}
           title={t("togglePanel")}
           aria-label={t("togglePanel")}
-          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+          className={`hidden md:flex w-8 h-8 rounded-full border items-center justify-center transition-colors cursor-pointer ${
             rightPanelOpen
               ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/50 text-[var(--accent-emerald)]"
               : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

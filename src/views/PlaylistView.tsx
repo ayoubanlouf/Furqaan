@@ -90,7 +90,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
             "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
         }}
       >
-        <div className="flex items-center gap-5">
+        <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left">
           <PlaylistMosaicCover
             tracks={playlist.tracks}
             sizeClass="w-24 h-24 rounded-2xl"
@@ -110,7 +110,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center justify-center sm:justify-start gap-2.5 flex-wrap">
           <button
             type="button"
             disabled={playlist.tracks.length === 0 || (isThisPlaylistActive && isPlaying)}

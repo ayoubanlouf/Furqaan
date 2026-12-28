@@ -146,7 +146,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 : t("reciters")}
             </h2>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3 sm:gap-3.5">
             {displayReciters.map((reciter) => {
               const isFav = favoriteReciterIds.includes(reciter.id);
               return (

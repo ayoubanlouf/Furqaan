@@ -164,7 +164,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Spotify-style 2x3 Quick-Resume / Continue Listening Grid */}
       {history.length > 0 && homeChip !== "surahs" && (
-        <section className="relative grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2.5">
+        <section className="relative grid grid-cols-2 2xl:grid-cols-3 gap-2 sm:gap-2.5">
           {history.slice(0, 6).map((item) => {
             const surah = SURAH_BY_NUMBER.get(item.surahNumber);
             if (!surah) return null;
@@ -174,24 +174,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 key={item.trackKey}
                 whileHover={{ scale: 1.01 }}
                 onClick={() => onOpenReciter(item.reciterId, item.moshafId)}
-                className="group flex items-center gap-3 pr-3 rounded-xl bento-grid-card overflow-hidden text-left cursor-pointer"
+                className="group flex items-center gap-2.5 sm:gap-3 pr-2 sm:pr-3 rounded-xl bento-grid-card overflow-hidden text-left cursor-pointer"
               >
                 <ReciterCover
                   reciterId={item.reciterId}
                   reciterName={item.reciterName}
                   size="sm"
                   rounded="lg"
-                  className="rounded-none w-14 h-14"
+                  className="rounded-none w-11 h-11 sm:w-14 sm:h-14"
                 />
                 <div className="min-w-0 flex-1 py-1.5">
                   <div
-                    className={`text-sm font-bold truncate ${
+                    className={`text-xs sm:text-sm font-bold truncate ${
                       isActive ? "text-[var(--accent-emerald)]" : "text-[var(--text-primary)]"
                     }`}
                   >
                     {surah.number}. {lang === "ar" ? surah.nameAr : surah.transliteration}
                   </div>
-                  <div className="text-xs text-[var(--text-secondary)] truncate">
+                  <div className="text-[11px] sm:text-xs text-[var(--text-secondary)] truncate">
                     {item.reciterName}
                   </div>
                 </div>
@@ -206,7 +206,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       onPlayTrack([item], 0, item.positionSecs);
                     }
                   }}
-                  className={`w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center shadow-lg transition-opacity shrink-0 cursor-pointer ${
+                  className={`hidden sm:flex w-9 h-9 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] items-center justify-center shadow-lg transition-opacity shrink-0 cursor-pointer ${
                     isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                   }`}
                 >
@@ -246,7 +246,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               No downloaded reciters yet. Turn off Offline Mode or download a surah first.
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:gap-3.5">
               {fallbackFeatured.map((reciter) => {
                 const isFav = favoriteReciterIds.includes(reciter.id);
                 const primaryMoshaf = reciter.moshaf[0];
@@ -281,7 +281,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           e.stopPropagation();
                           onToggleFavoriteReciter(reciter.id);
                         }}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border transition-all absolute top-2 right-2 z-20 cursor-pointer opacity-0 group-hover:opacity-100 hover:scale-105 ${
+                        className={`hidden sm:flex w-8 h-8 rounded-full items-center justify-center backdrop-blur-md border transition-all absolute top-2 right-2 z-20 cursor-pointer opacity-0 group-hover:opacity-100 hover:scale-105 ${
                           isFav
                             ? "bg-black/65 border-[var(--accent-emerald)] text-[var(--accent-emerald)]"
                             : "bg-black/55 border-white/15 text-white"
@@ -300,7 +300,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             );
                             onPlayTrack(queue, 0);
                           }}
-                          className="w-10 h-10 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] flex items-center justify-center shadow-xl absolute bottom-2.5 right-2.5 z-20 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                          className="hidden sm:flex w-10 h-10 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] items-center justify-center shadow-xl absolute bottom-2.5 right-2.5 z-20 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
                         >
                           <Play className="w-4 h-4 fill-current ml-0.5" />
                         </button>
