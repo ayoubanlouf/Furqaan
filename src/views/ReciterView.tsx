@@ -28,6 +28,7 @@ interface ReciterViewProps {
   reciter: Reciter;
   initialMoshafId?: number;
   externalFilter?: string;
+  isMobileSearchActive?: boolean;
   isFavoriteReciter: boolean;
   favoriteTrackKeys: Set<string>;
   downloadedTrackKeys: Set<string>;
@@ -50,6 +51,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
   reciter,
   initialMoshafId,
   externalFilter = "",
+  isMobileSearchActive = false,
   isFavoriteReciter,
   favoriteTrackKeys,
   downloadedTrackKeys,
@@ -72,6 +74,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
   );
   const { t } = useI18n();
   const [surahFilter, setSurahFilter] = useState("");
+  const [inlineSearchFocused, setInlineSearchFocused] = useState(false);
 
   useEffect(() => {
     setSelectedMoshafId(initialMoshafId ?? reciter.moshaf[0]?.id ?? 0);
@@ -139,24 +142,36 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
     onPlayQueue(tracks, 0);
   };
 
+  const collapseHeader = Boolean(
+    isMobileSearchActive || inlineSearchFocused || surahFilter.trim().length > 0
+  );
+
   return (
     <div className="pb-16">
-      {/* Artist / Reciter Hero with Ambient Color Bleed */}
-      <header
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onOpenContextMenu(e.clientX, e.clientY, {
-            kind: "reciter",
-            reciter,
-          });
-        }}
-        className="relative px-6 pt-7 pb-6 space-y-5 overflow-hidden"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
-        }}
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+          collapseHeader
+            ? "grid-rows-[0fr] opacity-0 md:grid-rows-[1fr] md:opacity-100"
+            : "grid-rows-[1fr] opacity-100"
+        }`}
       >
+        <div className="overflow-hidden">
+          {/* Artist / Reciter Hero with Ambient Color Bleed */}
+          <header
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onOpenContextMenu(e.clientX, e.clientY, {
+                kind: "reciter",
+                reciter,
+              });
+            }}
+            className="relative px-6 pt-7 pb-6 space-y-5 overflow-hidden"
+            style={{
+              background:
+                "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
+            }}
+          >
         <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:text-left gap-5">
           <ReciterCover
             reciterId={reciter.id}
@@ -299,14 +314,18 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
       </header>
 
       <div className="mx-6 h-px bg-[var(--border-subtle)]" />
+        </div>
+      </div>
 
       {/* Surah Filter + List */}
-      <div className="px-6 pt-5 space-y-4">
+      <div className="px-6 pt-3 md:pt-5 space-y-4">
         <div className="relative max-w-sm">
           <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={surahFilter}
+            onFocus={() => setInlineSearchFocused(true)}
+            onBlur={() => setInlineSearchFocused(false)}
             onChange={(e) => setSurahFilter(e.target.value)}
             placeholder="Filter surahs by name or number..."
             className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[var(--accent-emerald)] outline-none text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"

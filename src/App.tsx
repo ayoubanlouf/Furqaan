@@ -127,6 +127,7 @@ export function App() {
   const [navStack, setNavStack] = useState<ViewPage[]>([{ kind: "home" }]);
   const [navIndex, setNavIndex] = useState(0);
   const [globalQuery, setGlobalQuery] = useState("");
+  const [topSearchFocused, setTopSearchFocused] = useState(false);
   const [offlineMode, setOfflineMode] = useState(
     () => typeof navigator !== "undefined" && !navigator.onLine
   );
@@ -692,6 +693,7 @@ export function App() {
         onForward={goForward}
         onNavigate={navigate}
         onGlobalQueryChange={setGlobalQuery}
+        onSearchFocusChange={setTopSearchFocused}
         onToggleOfflineMode={handleToggleOfflineMode}
         onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -801,6 +803,9 @@ export function App() {
                   reciter={currentReciter}
                   initialMoshafId={activeView.moshafId}
                   externalFilter={globalQuery}
+                  isMobileSearchActive={
+                    isMobile && (topSearchFocused || globalQuery.trim().length > 0)
+                  }
                   isFavoriteReciter={favoriteReciterSet.has(currentReciter.id)}
                   favoriteTrackKeys={favoriteTrackKeys}
                   downloadedTrackKeys={downloadedTrackKeys}
@@ -826,6 +831,9 @@ export function App() {
                 <PlaylistView
                   playlist={currentPlaylist}
                   searchQuery={globalQuery}
+                  isMobileSearchActive={
+                    isMobile && (topSearchFocused || globalQuery.trim().length > 0)
+                  }
                   favoriteTrackKeys={favoriteTrackKeys}
                   downloadedTrackKeys={downloadedTrackKeys}
                   downloadProgressMap={downloadProgressMap}

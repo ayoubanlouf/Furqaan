@@ -11,6 +11,7 @@ import { useI18n } from "../i18n";
 interface PlaylistViewProps {
   playlist: Playlist;
   searchQuery?: string;
+  isMobileSearchActive?: boolean;
   favoriteTrackKeys: Set<string>;
   downloadedTrackKeys: Set<string>;
   downloadProgressMap: Map<string, DownloadProgressEvent>;
@@ -30,6 +31,7 @@ interface PlaylistViewProps {
 export const PlaylistView: React.FC<PlaylistViewProps> = ({
   playlist,
   searchQuery = "",
+  isMobileSearchActive = false,
   favoriteTrackKeys,
   downloadedTrackKeys,
   downloadProgressMap,
@@ -98,21 +100,29 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
 
   return (
     <div className="pb-16">
-      <header
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onOpenContextMenu(e.clientX, e.clientY, {
-            kind: "playlist",
-            playlist,
-          });
-        }}
-        className="px-6 md:px-8 pt-8 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
-        }}
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+          isMobileSearchActive
+            ? "grid-rows-[0fr] opacity-0 md:grid-rows-[1fr] md:opacity-100"
+            : "grid-rows-[1fr] opacity-100"
+        }`}
       >
+        <div className="overflow-hidden">
+          <header
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onOpenContextMenu(e.clientX, e.clientY, {
+                kind: "playlist",
+                playlist,
+              });
+            }}
+            className="px-6 md:px-8 pt-8 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
+            }}
+          >
         <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left">
           <PlaylistMosaicCover
             tracks={playlist.tracks}
@@ -203,8 +213,21 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
       </header>
 
       <div className="mx-6 md:mx-8 h-px bg-[var(--border-subtle)]" />
+        </div>
+      </div>
 
-      <div className="px-6 md:px-8 pt-5">
+      {isMobileSearchActive && (
+        <div className="md:hidden px-6 pt-3 pb-1 flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <span className="font-bold text-[var(--text-primary)] truncate">
+            {playlist.name}
+          </span>
+          <span className="tabular-nums shrink-0">
+            {filteredEntries.length} / {playlist.tracks.length}
+          </span>
+        </div>
+      )}
+
+      <div className="px-6 md:px-8 pt-3 md:pt-5">
         {playlist.tracks.length === 0 ? (
           <div className="py-16 text-center space-y-2">
             <p className="text-sm font-medium text-[var(--text-secondary)]">

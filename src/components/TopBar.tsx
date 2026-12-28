@@ -29,6 +29,7 @@ interface TopBarProps {
   onForward: () => void;
   onNavigate: (view: ViewPage) => void;
   onGlobalQueryChange: (q: string) => void;
+  onSearchFocusChange?: (focused: boolean) => void;
   onToggleOfflineMode: () => void;
   onToggleRightPanel: () => void;
   onOpenSettings: () => void;
@@ -46,6 +47,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onForward,
   onNavigate,
   onGlobalQueryChange,
+  onSearchFocusChange,
   onToggleOfflineMode,
   onToggleRightPanel,
   onOpenSettings,
@@ -178,6 +180,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="search"
             value={globalQuery}
             onFocus={() => {
+              onSearchFocusChange?.(true);
               if (
                 activeView.kind !== "search" &&
                 activeView.kind !== "playlist" &&
@@ -186,6 +189,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onNavigate({ kind: "search" });
               }
             }}
+            onBlur={() => onSearchFocusChange?.(false)}
             onChange={(e) => {
               onGlobalQueryChange(e.target.value);
               if (
