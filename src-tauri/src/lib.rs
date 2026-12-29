@@ -32,6 +32,24 @@ fn set_minimize_to_tray(state: tauri::State<'_, TrayBehaviorState>, enabled: boo
     state.0.store(enabled, Ordering::SeqCst);
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+async fn check_android_update() -> Result<String, String> {
+    let client = reqwest::Client::builder()
+        .user_agent("Furqaan-Android")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let resp = client
+        .get("https://github.com/ayoubanlouf/Furqaan/releases/latest/download/latest.json")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {}", resp.status()));
+    }
+    resp.text().await.map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
@@ -186,6 +204,7 @@ pub fn run() {
 
     #[cfg(mobile)]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        check_android_update,
         db::db_get_state,
         db::db_create_playlist,
         db::db_delete_playlist,

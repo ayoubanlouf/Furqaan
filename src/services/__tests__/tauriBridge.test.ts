@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { getClientPlatform } from "../tauriBridge";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { checkForAppUpdate, getClientPlatform } from "../tauriBridge";
 
 describe("getClientPlatform", () => {
   const originalUa = navigator.userAgent;
@@ -44,5 +44,21 @@ describe("getClientPlatform", () => {
       configurable: true,
     });
     expect(getClientPlatform()).toBe("web-desktop");
+  });
+
+  it("checks Android updates via Tauri invoke command without CORS fetch", async () => {
+    Object.defineProperty(navigator, "userAgent", {
+      value: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36",
+      configurable: true,
+    });
+    const invokeMock = vi.fn().mockResolvedValue(JSON.stringify({ version: "1.0.5" }));
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
+      invoke: invokeMock,
+    };
+
+    const res = await checkForAppUpdate();
+    expect(invokeMock).toHaveBeenCalledWith("check_android_update", {}, undefined);
+    expect(res.available).toBe(true);
+    expect(res.version).toBe("1.0.5");
   });
 });

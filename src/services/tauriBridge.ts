@@ -443,15 +443,22 @@ export async function checkForAppUpdate(): Promise<{
     return { available: false };
   }
   if (isAndroidTauri()) {
-    const res = await fetch(
-      "https://github.com/ayoubanlouf/Furqaan/releases/latest/download/latest.json",
-      { cache: "no-store" }
-    );
-    if (!res.ok) {
-      throw new Error(`Update check failed (${res.status})`);
+    let remoteVer = "";
+    try {
+      const raw = await invoke<string>("check_android_update");
+      const data = JSON.parse(raw) as { version?: string };
+      remoteVer = (data.version ?? "").replace(/^v/i, "");
+    } catch {
+      const res = await fetch(
+        "https://api.github.com/repos/ayoubanlouf/Furqaan/releases/latest",
+        { cache: "no-store" }
+      );
+      if (!res.ok) {
+        throw new Error(`Update check failed (${res.status})`);
+      }
+      const data = (await res.json()) as { tag_name?: string };
+      remoteVer = (data.tag_name ?? "").replace(/^v/i, "");
     }
-    const data = (await res.json()) as { version?: string };
-    const remoteVer = (data.version ?? "").replace(/^v/i, "");
     if (!remoteVer || compareSemver(remoteVer, APP_VERSION) <= 0) {
       return { available: false };
     }
