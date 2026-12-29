@@ -1,6 +1,6 @@
 [package]
 name = "furqaan"
-version = "1.0.2"
+version = "1.0.3"
 description = "Furqaan - Lightweight Spotify-inspired Quran Audio Player"
 authors = ["ayoubanlouf"]
 edition = "2024"
@@ -18,19 +18,22 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-opener = "2"
-tauri-plugin-autostart = "2"
-tauri-plugin-single-instance = "2"
-tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
-discord-rich-presence = "1.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", features = ["json", "stream"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 tokio = { version = "1", features = ["fs", "io-util", "sync", "macros", "rt-multi-thread"] }
 futures-util = "0.3"
 rusqlite = { version = "0.32", features = ["bundled"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+discord-rich-presence = "1.2"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

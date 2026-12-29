@@ -4,9 +4,56 @@ import { AppDbState, DownloadProgressEvent, TrackRef } from "../types";
 import { buildSurahAudioUrl } from "./mp3quran";
 
 const WEB_FALLBACK_KEY = "furqaan_web_db_v1";
+export const APP_VERSION = "1.0.3";
 
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+export function isAndroidUserAgent(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    /Android/i.test(navigator.userAgent || "")
+  );
+}
+
+export function isAndroidTauri(): boolean {
+  return isTauriRuntime() && isAndroidUserAgent();
+}
+
+export function isDesktopTauri(): boolean {
+  return isTauriRuntime() && !isAndroidUserAgent();
+}
+
+export type ClientPlatform =
+  | "desktop-tauri"
+  | "android-tauri"
+  | "web-android"
+  | "web-ios"
+  | "web-desktop";
+
+export function getClientPlatform(): ClientPlatform {
+  if (isAndroidTauri()) return "android-tauri";
+  if (isTauriRuntime()) return "desktop-tauri";
+  if (isAndroidUserAgent()) return "web-android";
+  if (
+    typeof navigator !== "undefined" &&
+    /iPhone|iPad|iPod/i.test(navigator.userAgent || "")
+  ) {
+    return "web-ios";
+  }
+  return "web-desktop";
+}
+
+function compareSemver(a: string, b: string): number {
+  const pa = a.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = b.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
 }
 
 function getWebState(): AppDbState {
@@ -394,6 +441,29 @@ export async function checkForAppUpdate(): Promise<{
 }> {
   if (!isTauriRuntime()) {
     return { available: false };
+  }
+  if (isAndroidTauri()) {
+    const res = await fetch(
+      "https://github.com/ayoubanlouf/Furqaan/releases/latest/download/latest.json",
+      { cache: "no-store" }
+    );
+    if (!res.ok) {
+      throw new Error(`Update check failed (${res.status})`);
+    }
+    const data = (await res.json()) as { version?: string };
+    const remoteVer = (data.version ?? "").replace(/^v/i, "");
+    if (!remoteVer || compareSemver(remoteVer, APP_VERSION) <= 0) {
+      return { available: false };
+    }
+    const apkUrl = `https://github.com/ayoubanlouf/Furqaan/releases/download/v${remoteVer}/Furqaan_${remoteVer}_universal.apk`;
+    return {
+      available: true,
+      version: remoteVer,
+      install: async () => {
+        const { openUrl } = await import("@tauri-apps/plugin-opener");
+        await openUrl(apkUrl);
+      },
+    };
   }
   const { check } = await import("@tauri-apps/plugin-updater");
   const update = await check();

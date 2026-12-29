@@ -1009,6 +1009,7 @@ export function App() {
             onSeek={player.seekTo}
             onToggleShuffle={player.toggleShuffle}
             onCycleRepeat={player.cycleRepeat}
+            onSetSleepTimer={player.setSleepTimer}
             onToggleLike={handleToggleFavoriteTrack}
             onDownloadTrack={(t) => handleDownloadTracks([t])}
             onOpenReciter={(reciterId, moshafId) =>
@@ -1071,11 +1072,21 @@ export function App() {
         updateStatus={updateStatus}
         checkingUpdate={checkingUpdate}
         installingUpdate={installingUpdate}
+        sleepTimerMode={player.state.sleepTimerMode}
+        sleepRemainingSecs={player.state.sleepRemainingSecs}
+        onSetSleepTimer={player.setSleepTimer}
         onThemeChange={setTheme}
         onSystemSettingsChange={setSystemSettings}
         onToggleOfflineMode={handleToggleOfflineMode}
         onCheckForUpdates={() => handleCheckForUpdates(false)}
         onOpenDownloads={() => navigate({ kind: "downloads" })}
+        onClearAllDownloads={async () => {
+          const keys = dbState.downloads.map((d) => d.trackKey);
+          for (const k of keys) {
+            await handleDeleteDownload(k);
+          }
+          pushToast("Cleared offline downloads");
+        }}
         onClose={() => setSettingsOpen(false)}
       />
 

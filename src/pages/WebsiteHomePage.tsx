@@ -91,7 +91,7 @@ export const WebsiteHomePage: React.FC<WebsiteHomePageProps> = ({
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.12] text-white text-sm font-bold transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4 text-[#10b981]" />
-            Download for Windows
+            Download App (Windows &amp; Android)
           </button>
         </div>
 

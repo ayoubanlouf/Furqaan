@@ -170,6 +170,7 @@ export const WebsiteChangelogPage: React.FC = () => {
         <div className="space-y-6">
           {releases.map((rel, idx) => {
             const exe = rel.assets.find((a) => a.name.endsWith(".exe"));
+            const apk = rel.assets.find((a) => a.name.endsWith(".apk"));
             const dateStr = rel.published_at
               ? new Date(rel.published_at).toLocaleDateString(undefined, {
                   year: "numeric",
@@ -206,6 +207,15 @@ export const WebsiteChangelogPage: React.FC = () => {
                       >
                         <Download className="w-3.5 h-3.5 text-[#10b981]" />
                         .exe
+                      </a>
+                    )}
+                    {apk && (
+                      <a
+                        href={apk.browser_download_url}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-xs font-semibold text-white transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#10b981]" />
+                        .apk
                       </a>
                     )}
                     <a

@@ -75,6 +75,8 @@ function loadAudioPrefs(): { volume: number; isMuted: boolean; playbackRate: num
   return { volume: 0.85, isMuted: false, playbackRate: 1 };
 }
 
+export type SleepTimerMode = "off" | "end_of_surah" | 15 | 30 | 45 | 60;
+
 export interface AudioPlayerState {
   currentTrack: TrackRef | null;
   queue: TrackRef[];
@@ -88,6 +90,8 @@ export interface AudioPlayerState {
   playbackRate: number;
   shuffle: boolean;
   repeat: RepeatMode;
+  sleepTimerMode: SleepTimerMode;
+  sleepRemainingSecs: number | null;
   error: string | null;
 }
 
@@ -137,6 +141,11 @@ export function useAudioPlayer(
   const [shuffle, setShuffle] = useState<boolean>(
     () => initialSession.current?.shuffle ?? false
   );
+  const [sleepTimerMode, setSleepTimerMode] = useState<SleepTimerMode>("off");
+  const [sleepEndAt, setSleepEndAt] = useState<number | null>(null);
+  const [sleepRemainingSecs, setSleepRemainingSecs] = useState<number | null>(null);
+  const sleepTimerModeRef = useRef<SleepTimerMode>("off");
+  sleepTimerModeRef.current = sleepTimerMode;
   const [repeat, setRepeat] = useState<RepeatMode>(
     () => initialSession.current?.repeat ?? "off"
   );
@@ -477,7 +486,16 @@ export function useAudioPlayer(
       setIsBuffering(false);
       setIsPlaying(true);
     };
-    const onEnded = () => playNext();
+    const onEnded = () => {
+      if (sleepTimerModeRef.current === "end_of_surah") {
+        setIsPlaying(false);
+        setSleepTimerMode("off");
+        setSleepEndAt(null);
+        setSleepRemainingSecs(null);
+        return;
+      }
+      playNext();
+    };
     const onError = () => {
       setIsBuffering(false);
       setIsPlaying(false);
@@ -602,6 +620,41 @@ export function useAudioPlayer(
     }
   }, [currentTime, currentTrack, duration, isPlaying, playbackRate]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const bridge = (
+      window as unknown as {
+        FurqaanAndroid?: {
+          updateMediaState?: (title: string, artist: string, isPlaying: boolean) => void;
+          stopMediaService?: () => void;
+        };
+      }
+    ).FurqaanAndroid;
+    if (!bridge) return;
+    if (!currentTrack) {
+      bridge.stopMediaService?.();
+      return;
+    }
+    const surah = SURAHS[currentTrack.surahNumber - 1];
+    const title = surah
+      ? `${surah.number}. ${surah.transliteration}`
+      : `Surah ${currentTrack.surahNumber}`;
+    bridge.updateMediaState?.(title, currentTrack.reciterName, isPlaying);
+  }, [currentTrack, isPlaying]);
+
+  useEffect(() => {
+    const onMediaAction = (e: Event) => {
+      const action = (e as CustomEvent<string>).detail;
+      const audio = audioRef.current;
+      if (action === "play" && audio && audio.paused) togglePlayPause();
+      else if (action === "pause" && audio && !audio.paused) togglePlayPause();
+      else if (action === "next") playNext();
+      else if (action === "prev") playPrev();
+    };
+    window.addEventListener("furqaan:media-action", onMediaAction);
+    return () => window.removeEventListener("furqaan:media-action", onMediaAction);
+  }, [playNext, playPrev, togglePlayPause]);
+
   // Global keyboard shortcuts (Spacebar play/pause, Left/Right seek ±10s, M mute)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -635,6 +688,37 @@ export function useAudioPlayer(
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [currentTrack, seekTo, toggleMute, togglePlayPause]);
 
+  const setSleepTimer = useCallback((mode: SleepTimerMode) => {
+    setSleepTimerMode(mode);
+    if (typeof mode === "number") {
+      setSleepEndAt(Date.now() + mode * 60_000);
+      setSleepRemainingSecs(mode * 60);
+    } else {
+      setSleepEndAt(null);
+      setSleepRemainingSecs(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof sleepTimerMode !== "number" || !sleepEndAt) return;
+    const id = window.setInterval(() => {
+      const rem = Math.max(0, Math.ceil((sleepEndAt - Date.now()) / 1000));
+      setSleepRemainingSecs(rem);
+      if (rem <= 0) {
+        window.clearInterval(id);
+        const audio = audioRef.current;
+        if (audio && !audio.paused) {
+          audio.pause();
+          setIsPlaying(false);
+        }
+        setSleepTimerMode("off");
+        setSleepEndAt(null);
+        setSleepRemainingSecs(null);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sleepEndAt, sleepTimerMode]);
+
   return {
     state: {
       currentTrack,
@@ -649,6 +733,8 @@ export function useAudioPlayer(
       playbackRate,
       shuffle,
       repeat,
+      sleepTimerMode,
+      sleepRemainingSecs,
       error,
     } as AudioPlayerState,
     playQueue,
@@ -661,6 +747,7 @@ export function useAudioPlayer(
     changePlaybackRate,
     toggleShuffle: () => setShuffle((s) => !s),
     cycleRepeat,
+    setSleepTimer,
     insertPlayNext,
     enqueueTrack,
     moveQueueItem,

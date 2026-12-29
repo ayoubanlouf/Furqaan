@@ -27,3 +27,13 @@ dist-ssr
 *.key
 *.key.pub
 *.pem
+*.jks
+*.keystore
+keystore.properties
+
+# Android build artifacts
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/app/src/main/jniLibs/
+*.apk
+*.aab

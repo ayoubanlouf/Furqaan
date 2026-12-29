@@ -30,7 +30,7 @@ const TRANSLATIONS = {
     // TopBar
     home: "Home",
     searchPlaceholder: "What surah or reciter do you want to play?",
-    filterSurahs: "Filter surahs in this view...",
+    filterSurahs: "Filter surahs...",
     noMatchesFor: "No matching surahs for",
     settings: "Settings",
     togglePanel: "Toggle Now Playing & Queue",
@@ -176,7 +176,7 @@ const TRANSLATIONS = {
     // TopBar
     home: "الرئيسية",
     searchPlaceholder: "ما السورة أو القارئ الذي تود الاستماع إليه؟",
-    filterSurahs: "تصفية السور في هذه القائمة...",
+    filterSurahs: "تصفية السور...",
     noMatchesFor: "لا توجد سور مطابقة لـ",
     settings: "الإعدادات",
     togglePanel: "إظهار أو إخفاء قائمة التشغيل",
@@ -322,7 +322,7 @@ const TRANSLATIONS = {
     // TopBar
     home: "Accueil",
     searchPlaceholder: "Quelle sourate ou quel réciteur écouter ?",
-    filterSurahs: "Filtrer les sourates ici...",
+    filterSurahs: "Filtrer les sourates...",
     noMatchesFor: "Aucune sourate trouvée pour",
     settings: "Paramètres",
     togglePanel: "Afficher/masquer le panneau de lecture",

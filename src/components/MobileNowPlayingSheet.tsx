@@ -9,6 +9,7 @@ import {
   Heart,
   ListOrdered,
   Loader2,
+  Moon,
   MoreHorizontal,
   Pause,
   Play,
@@ -21,7 +22,11 @@ import {
   X,
 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
-import { AudioPlayerState, formatTime } from "../hooks/useAudioPlayer";
+import {
+  AudioPlayerState,
+  formatTime,
+  SleepTimerMode,
+} from "../hooks/useAudioPlayer";
 import { Reciter, TrackRef } from "../types";
 import { ContextMenuTarget } from "./ContextMenu";
 import { ReciterCover } from "./ReciterCover";
@@ -141,6 +146,7 @@ interface MobileNowPlayingSheetProps {
   onSeek: (secs: number) => void;
   onToggleShuffle: () => void;
   onCycleRepeat: () => void;
+  onSetSleepTimer: (mode: SleepTimerMode) => void;
   onToggleLike: (track: TrackRef) => void;
   onDownloadTrack: (track: TrackRef) => void;
   onOpenReciter: (reciterId: number, moshafId: number) => void;
@@ -164,6 +170,7 @@ export const MobileNowPlayingSheet: React.FC<MobileNowPlayingSheetProps> = ({
   onSeek,
   onToggleShuffle,
   onCycleRepeat,
+  onSetSleepTimer,
   onToggleLike,
   onDownloadTrack,
   onOpenReciter,
@@ -428,6 +435,40 @@ export const MobileNowPlayingSheet: React.FC<MobileNowPlayingSheetProps> = ({
                     ) : (
                       <Repeat className="w-5 h-5" />
                     )}
+                  </button>
+                </div>
+
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const order: SleepTimerMode[] = [
+                        "off",
+                        15,
+                        30,
+                        60,
+                        "end_of_surah",
+                      ];
+                      const nextIdx =
+                        (order.indexOf(player.sleepTimerMode) + 1) % order.length;
+                      onSetSleepTimer(order[nextIdx]);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                      player.sleepTimerMode !== "off"
+                        ? "bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/40 text-[var(--accent-emerald)]"
+                        : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    <Moon className="w-3.5 h-3.5" />
+                    {player.sleepTimerMode === "off"
+                      ? "Sleep Timer"
+                      : player.sleepTimerMode === "end_of_surah"
+                      ? "Sleep: End of Surah"
+                      : player.sleepRemainingSecs !== null
+                      ? `Sleep: ${Math.floor(player.sleepRemainingSecs / 60)}:${String(
+                          player.sleepRemainingSecs % 60
+                        ).padStart(2, "0")}`
+                      : `Sleep: ${player.sleepTimerMode}m`}
                   </button>
                 </div>
               </div>

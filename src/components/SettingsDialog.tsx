@@ -4,15 +4,22 @@ import {
   HardDrive,
   Info,
   Monitor,
+  Moon,
   Palette,
   RefreshCw,
   Settings,
+  Trash2,
   WifiOff,
   X,
 } from "lucide-react";
 import { ACCENT_OPTIONS, SURFACE_OPTIONS, ThemeConfig } from "../data/themes";
 import { LANGUAGE_OPTIONS, useI18n } from "../i18n";
-import { isTauriRuntime } from "../services/tauriBridge";
+import {
+  APP_VERSION,
+  getClientPlatform,
+  isTauriRuntime,
+} from "../services/tauriBridge";
+import { SleepTimerMode } from "../hooks/useAudioPlayer";
 
 export interface SystemSettings {
   launchOnStartup: boolean;
@@ -32,11 +39,15 @@ interface SettingsDialogProps {
   updateStatus: string | null;
   checkingUpdate: boolean;
   installingUpdate?: boolean;
+  sleepTimerMode: SleepTimerMode;
+  sleepRemainingSecs: number | null;
+  onSetSleepTimer: (mode: SleepTimerMode) => void;
   onThemeChange: (next: ThemeConfig) => void;
   onSystemSettingsChange: (next: SystemSettings) => void;
   onToggleOfflineMode: () => void;
   onCheckForUpdates: () => void;
   onOpenDownloads: () => void;
+  onClearAllDownloads: () => void;
   onClose: () => void;
 }
 
@@ -58,16 +69,23 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   updateStatus,
   checkingUpdate,
   installingUpdate = false,
+  sleepTimerMode,
+  sleepRemainingSecs,
+  onSetSleepTimer,
   onThemeChange,
   onSystemSettingsChange,
   onToggleOfflineMode,
   onCheckForUpdates,
   onOpenDownloads,
+  onClearAllDownloads,
   onClose,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const { lang, setLang, t } = useI18n();
   const inTauri = isTauriRuntime();
+  const platform = getClientPlatform();
+  const isDesktop = platform === "desktop-tauri" || platform === "web-desktop";
+  const [confirmClearStorage, setConfirmClearStorage] = useState(false);
   const [tab, setTab] = useState<"appearance" | "system" | "storage" | "about">(
     "appearance"
   );
@@ -258,7 +276,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 
         {tab === "system" && (
           <div className="space-y-3">
-            {inTauri && (
+            {platform === "desktop-tauri" && (
               <>
                 <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
                   <div>
@@ -352,12 +370,64 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 {offlineMode ? t("on") : t("off")}
               </button>
             </div>
+
+            <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Moon className="w-4 h-4 text-[var(--accent-emerald)]" />
+                  <div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">
+                      Sleep Timer
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)]">
+                      Automatically pause playback after a set time
+                    </div>
+                  </div>
+                </div>
+                {sleepTimerMode !== "off" && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)] text-[11px] font-bold tabular-nums shrink-0">
+                    {sleepTimerMode === "end_of_surah"
+                      ? "End of Surah"
+                      : sleepRemainingSecs !== null
+                      ? `${Math.floor(sleepRemainingSecs / 60)}:${String(
+                          sleepRemainingSecs % 60
+                        ).padStart(2, "0")}`
+                      : `${sleepTimerMode}m`}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "off", label: "Off" },
+                    { id: 15, label: "15m" },
+                    { id: 30, label: "30m" },
+                    { id: 45, label: "45m" },
+                    { id: 60, label: "60m" },
+                    { id: "end_of_surah", label: "End of Surah" },
+                  ] as { id: SleepTimerMode; label: string }[]
+                ).map((opt) => (
+                  <button
+                    key={String(opt.id)}
+                    type="button"
+                    onClick={() => onSetSleepTimer(opt.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                      sleepTimerMode === opt.id
+                        ? "bg-[var(--accent-emerald)] text-[var(--accent-contrast)]"
+                        : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
         {tab === "storage" && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                   {downloadsCount} {t("offlineSurahsCount")}
@@ -366,17 +436,56 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                   {formatBytes(downloadsTotalBytes)}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenDownloads();
-                }}
-                className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold cursor-pointer"
-              >
-                {t("openDownloads")}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {downloadsCount > 0 && !confirmClearStorage && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearStorage(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[var(--bg-elevated)] hover:bg-rose-500/15 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-rose-400 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenDownloads();
+                  }}
+                  className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold cursor-pointer"
+                >
+                  {t("openDownloads")}
+                </button>
+              </div>
             </div>
+
+            {confirmClearStorage && (
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3">
+                <span className="text-xs text-[var(--text-primary)]">
+                  Delete all {downloadsCount} offline surahs?
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearStorage(false)}
+                    className="px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] cursor-pointer"
+                  >
+                    {t("cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearAllDownloads();
+                      setConfirmClearStorage(false);
+                    }}
+                    className="px-3 py-1.5 rounded-full bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Delete All
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -387,7 +496,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
                   <div>
                     <div className="text-sm font-bold text-[var(--text-primary)]">
-                      Furqaan v1.0.2
+                      Furqaan v{APP_VERSION}
                     </div>
                     <div className="text-xs text-[var(--text-muted)] mt-0.5">
                       {updateStatus ?? t("autoUpdateHint")}
@@ -433,69 +542,83 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                     />
                   </label>
 
-                  <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
-                    <div>
-                      <div className="text-sm font-semibold text-[var(--text-primary)]">
-                        {t("autoInstallUpdates")}
+                  {platform === "desktop-tauri" && (
+                    <label className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] cursor-pointer">
+                      <div>
+                        <div className="text-sm font-semibold text-[var(--text-primary)]">
+                          {t("autoInstallUpdates")}
+                        </div>
+                        <div className="text-xs text-[var(--text-muted)]">
+                          {t("autoInstallUpdatesDesc")}
+                        </div>
                       </div>
-                      <div className="text-xs text-[var(--text-muted)]">
-                        {t("autoInstallUpdatesDesc")}
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={systemSettings.autoInstallUpdates}
-                      onChange={(e) =>
-                        onSystemSettingsChange({
-                          ...systemSettings,
-                          autoInstallUpdates: e.target.checked,
-                        })
-                      }
-                      className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
-                    />
-                  </label>
+                      <input
+                        type="checkbox"
+                        checked={systemSettings.autoInstallUpdates}
+                        onChange={(e) =>
+                          onSystemSettingsChange({
+                            ...systemSettings,
+                            autoInstallUpdates: e.target.checked,
+                          })
+                        }
+                        className="w-4 h-4 accent-[var(--accent-emerald)] cursor-pointer"
+                      />
+                    </label>
+                  )}
                 </div>
               </>
-            ) : (() => {
-              const isMobileWeb =
-                typeof navigator !== "undefined" &&
-                (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-                  window.innerWidth < 768);
-              return isMobileWeb ? (
-                <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-bold text-[var(--text-primary)]">
-                      Furqaan Web Player
-                    </div>
-                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                      Always up to date in your browser. Native Android app coming soon.
-                    </div>
+            ) : platform === "web-android" ? (
+              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)]">
+                    Furqaan Web Player
                   </div>
-                  <span className="px-3.5 py-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold shrink-0">
-                    Android Soon
-                  </span>
-                </div>
-              ) : (
-                <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-bold text-[var(--text-primary)]">
-                      Furqaan Web Player
-                    </div>
-                    <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                      Always up to date in your browser. Want tray &amp; desktop media keys?
-                    </div>
+                  <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Want background playback &amp; lock-screen controls?
                   </div>
-                  <a
-                    href="/download"
-                    className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold shrink-0"
-                  >
-                    Get Windows App
-                  </a>
                 </div>
-              );
-            })()}
+                <a
+                  href="/download#android"
+                  className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold shrink-0"
+                >
+                  Get Android App
+                </a>
+              </div>
+            ) : platform === "web-ios" ? (
+              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)]">
+                    Furqaan Web Player
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Tap Share → Add to Home Screen for an app-like experience.
+                  </div>
+                </div>
+                <span className="px-3.5 py-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-bold shrink-0">
+                  Web App
+                </span>
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-bold text-[var(--text-primary)]">
+                    Furqaan Web Player
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Always up to date in your browser. Want tray &amp; desktop media keys?
+                  </div>
+                </div>
+                <a
+                  href="/download"
+                  className="px-4 py-2 rounded-full bg-[var(--accent-emerald)] text-[var(--accent-contrast)] text-xs font-bold shrink-0"
+                >
+                  Get Windows App
+                </a>
+              </div>
+            )}
 
-            <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
+            {isDesktop && (
+              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t("keyboardShortcuts")}
               </div>
@@ -526,6 +649,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                 </div>
               </div>
             </div>
+            )}
           </div>
         )}
       </div>

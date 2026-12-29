@@ -82,7 +82,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header
       data-tauri-drag-region
-      className="h-14 shrink-0 px-3 flex items-center justify-between gap-3 select-none drag-region"
+      className="min-h-14 pt-[env(safe-area-inset-top)] shrink-0 px-3 flex items-center justify-between gap-3 select-none drag-region"
     >
       {/* Left: Brand + History Nav */}
       <div className="flex items-center gap-2.5 no-drag">

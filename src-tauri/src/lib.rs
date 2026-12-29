@@ -1,20 +1,32 @@
 mod db;
+#[cfg(desktop)]
 mod discord;
 mod downloads;
+#[cfg(desktop)]
 mod window_state;
 
 use db::{init_db, DbState};
+#[cfg(desktop)]
 use discord::DiscordRpcState;
 use downloads::DownloadManagerState;
-use window_state::WindowStateStore;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{Manager, WindowEvent};
+use tauri::Manager;
 
+#[cfg(desktop)]
+use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(desktop)]
+use tauri::menu::{Menu, MenuItem};
+#[cfg(desktop)]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+#[cfg(desktop)]
+use tauri::WindowEvent;
+#[cfg(desktop)]
+use window_state::WindowStateStore;
+
+#[cfg(desktop)]
 pub struct TrayBehaviorState(pub AtomicBool);
 
+#[cfg(desktop)]
 #[tauri::command]
 fn set_minimize_to_tray(state: tauri::State<'_, TrayBehaviorState>, enabled: bool) {
     state.0.store(enabled, Ordering::SeqCst);
@@ -22,9 +34,12 @@ fn set_minimize_to_tray(state: tauri::State<'_, TrayBehaviorState>, enabled: boo
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_process::init());
+
+    #[cfg(desktop)]
+    let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -36,15 +51,20 @@ pub fn run() {
                 let _ = win.unminimize();
                 let _ = win.set_focus();
             }
-        }))
-        .setup(|app| {
-            let app_data = app.path().app_data_dir()?;
-            let db_path = app_data.join("furqaan.db");
-            let conn = init_db(&db_path).expect("failed to initialize SQLite database");
-            app.manage(DbState {
-                conn: Mutex::new(conn),
-            });
-            app.manage(DownloadManagerState::new());
+        }));
+
+    let builder = builder.setup(|app| {
+        let app_data = app.path().app_data_dir()?;
+        std::fs::create_dir_all(&app_data)?;
+        let db_path = app_data.join("furqaan.db");
+        let conn = init_db(&db_path).expect("failed to initialize SQLite database");
+        app.manage(DbState {
+            conn: Mutex::new(conn),
+        });
+        app.manage(DownloadManagerState::new());
+
+        #[cfg(desktop)]
+        {
             app.manage(TrayBehaviorState(AtomicBool::new(true)));
             app.manage(DiscordRpcState::new());
             app.manage(WindowStateStore::new(&app_data));
@@ -54,7 +74,6 @@ pub fn run() {
                 let _ = win.show();
             }
 
-            // Build Windows System Tray
             let show_item = MenuItem::with_id(app, "show", "Show Furqaan", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let tray_menu = Menu::with_items(app, &[&show_item, &quit_item])?;
@@ -99,9 +118,20 @@ pub fn run() {
                     })
                     .build(app)?;
             }
+        }
 
-            Ok(())
-        })
+        #[cfg(mobile)]
+        {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.show();
+            }
+        }
+
+        Ok(())
+    });
+
+    #[cfg(desktop)]
+    let builder = builder
         .on_window_event(|window, event| {
             let app = window.app_handle();
             match event {
@@ -152,7 +182,25 @@ pub fn run() {
             db::db_delete_moshaf_downloads,
             downloads::download_tracks,
             downloads::cancel_all_downloads,
-        ])
+        ]);
+
+    #[cfg(mobile)]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        db::db_get_state,
+        db::db_create_playlist,
+        db::db_delete_playlist,
+        db::db_add_track_to_playlist,
+        db::db_remove_track_from_playlist,
+        db::db_toggle_favorite_reciter,
+        db::db_toggle_favorite_track,
+        db::db_record_history,
+        db::db_delete_download,
+        db::db_delete_moshaf_downloads,
+        downloads::download_tracks,
+        downloads::cancel_all_downloads,
+    ]);
+
+    builder
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
