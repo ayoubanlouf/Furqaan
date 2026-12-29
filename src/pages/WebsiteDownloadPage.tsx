@@ -209,7 +209,7 @@ export const WebsiteDownloadPage: React.FC<WebsiteDownloadPageProps> = ({
           <div className="space-y-1">
             <div className="text-sm font-extrabold">Android App (.apk)</div>
             <div className="text-xs font-semibold opacity-80">
-              Universal APK · {formatMb(apkAsset.size)}
+              ARM64 (Android 8.0+) · {formatMb(apkAsset.size)}
             </div>
           </div>
           <Download className="w-5 h-5 shrink-0" />

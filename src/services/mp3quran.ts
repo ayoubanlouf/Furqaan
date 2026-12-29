@@ -1,7 +1,7 @@
 import { Moshaf, Reciter, TrackRef } from "../types";
 import extraRecitersData from "../data/extraReciters.json";
 
-const CACHE_KEY = "furqaan_reciters_cache_v3";
+const CACHE_KEY = "furqaan_reciters_cache_v4";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface RawMoshaf {

@@ -13,7 +13,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { isTauriRuntime } from "../services/tauriBridge";
+import { isDesktopTauri, isTauriRuntime } from "../services/tauriBridge";
 import { ViewPage } from "../types";
 import { useI18n } from "../i18n";
 
@@ -54,6 +54,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inTauri = isTauriRuntime();
+  const isDesktop = isDesktopTauri();
   const { t } = useI18n();
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header
       data-tauri-drag-region
-      className="min-h-14 pt-[env(safe-area-inset-top)] shrink-0 px-3 flex items-center justify-between gap-3 select-none drag-region"
+      className="h-14 shrink-0 px-3 flex items-center justify-between gap-3 select-none drag-region"
     >
       {/* Left: Brand + History Nav */}
       <div className="flex items-center gap-2.5 no-drag">
@@ -278,7 +279,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <PanelRight className="w-4 h-4" />
         </button>
 
-        {inTauri && (
+        {isDesktop && (
           <div className="flex items-center gap-0.5 ml-2 pl-2 border-l border-[var(--border-subtle)]">
             <button
               type="button"

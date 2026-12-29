@@ -29,8 +29,8 @@ android {
         applicationId = "com.furqaan.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "10003").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0.3")
+        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "10004").toInt()
+        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0.4")
     }
     signingConfigs {
         create("release") {

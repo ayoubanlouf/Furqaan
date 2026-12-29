@@ -86,7 +86,7 @@ pub fn update_discord_presence(
 
     let assets = activity::Assets::new()
         .large_image(&large_image)
-        .large_text(&surah_title)
+        .large_text("Furqaan")
         .small_image("furqaan_logo")
         .small_text("Furqaan");
 

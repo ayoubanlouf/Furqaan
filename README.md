@@ -14,14 +14,17 @@
 
 ---
 
-![Furqaan Desktop Preview](docs/preview.png)
+<div align="center">
+  <img src="docs/preview.png" width="70%" alt="Furqaan Desktop Preview" />
+  <img src="docs/preview-mobile.png" width="24%" alt="Furqaan Mobile Preview" />
+</div>
 
 ## Features
 
-- **320+ Reciters & All 114 Surahs:** Browse and stream from a comprehensive Quran catalog with multiple *Moshafs / Riwayat* per reciter.
+- **455+ Reciters & All 114 Surahs:** Browse and stream from a comprehensive Quran catalog with multiple *Moshafs / Riwayat* per reciter (`Hafs`, `Mujawwad`, `Warsh`, `Qalon`, `Shu'bah`, and more).
 - **Offline Listening:** Download individual surahs, entire playlists, or a reciter's full 114 surahs for offline playback, with automatic offline mode when disconnected.
 - **Playlists, Favorites & Queue Management:** Create custom playlists, pin favorite reciters and collections, reorder your playback queue, and resume right where you left off.
-- **Smart Multilingual Search:** Search by surah or reciter in English or Arabic with typo- and transliteration-tolerant matching.
+- **Smart Multilingual Search & Sleep Timer:** Search by surah or reciter in English or Arabic with typo- and diacritic-tolerant matching, filter by Riwayah, and set a Sleep Timer (`15m`–`60m` or *End of Surah*).
 - **Customizable Themes & Languages:** Choose between *Obscure*, *Dark*, and *Light* surfaces with 6 accent colors, and switch between **English**, **العربية (RTL)**, and **Français**.
 - **Cross-Platform Apps:** Native **Windows** desktop app (system tray, media keys, Discord Rich Presence, auto-updates), native **Android** app (background playback, lock-screen controls, offline SQLite storage), and installable **Web Player (PWA)** at [furqaan-web.vercel.app](https://furqaan-web.vercel.app).
 

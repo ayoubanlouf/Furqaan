@@ -700,7 +700,7 @@ export function App() {
       />
 
       {/* Resizable 3-Column Bento Workspace (adapts cleanly for Tablet & Mobile) */}
-      <div className="flex-1 min-h-0 px-2 md:px-2.5 flex relative">
+      <div className="flex-1 min-h-0 px-2 pb-1.5 md:pb-0 md:px-2.5 flex relative">
         {!isMobile && (
           <>
             <Sidebar
@@ -733,18 +733,7 @@ export function App() {
           </>
         )}
 
-        <main
-          className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden"
-          style={
-            isMobile
-              ? {
-                  borderBottomLeftRadius: 0,
-                  borderBottomRightRadius: 0,
-                  borderBottomWidth: 0,
-                }
-              : undefined
-          }
-        >
+        <main className="flex-1 min-w-0 h-full bento-panel flex flex-col overflow-hidden">
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
             <motion.div
               key={`${activeView.kind}-${
@@ -789,8 +778,8 @@ export function App() {
                   reciters={reciters}
                   query={globalQuery}
                   favoriteReciterIds={dbState.favoriteReciterIds}
-                  onOpenReciter={(reciterId) =>
-                    navigate({ kind: "reciter", reciterId })
+                  onOpenReciter={(reciterId, moshafId) =>
+                    navigate({ kind: "reciter", reciterId, moshafId })
                   }
                   onToggleFavoriteReciter={handleToggleFavoriteReciter}
                   onPlayTrack={(q, idx) => player.playQueue(q, idx)}

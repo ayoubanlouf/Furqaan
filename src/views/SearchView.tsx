@@ -16,13 +16,34 @@ interface SearchViewProps {
   reciters: Reciter[];
   query: string;
   favoriteReciterIds: number[];
-  onOpenReciter: (reciterId: number) => void;
+  onOpenReciter: (reciterId: number, moshafId?: number) => void;
   onToggleFavoriteReciter: (reciterId: number) => void;
   onPlayTrack: (queue: TrackRef[], index: number) => void;
   onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
 }
 
-type SearchFilter = "all" | "full114" | "surahs";
+type SearchFilter =
+  | "all"
+  | "hafs"
+  | "mujawwad"
+  | "warsh"
+  | "qalon"
+  | "shubah"
+  | "other"
+  | "surahs";
+
+function matchesRiwayah(moshafName: string, filter: SearchFilter): boolean {
+  const n = moshafName.toLowerCase();
+  if (filter === "mujawwad") return /mojawwad|mujawwad/.test(n);
+  if (filter === "hafs") return /hafs/.test(n) && !/mojawwad|mujawwad/.test(n);
+  if (filter === "warsh") return /warsh/.test(n);
+  if (filter === "qalon") return /qalon|qalun/.test(n);
+  if (filter === "shubah") return /shu'?bah|shuba/.test(n);
+  if (filter === "other") {
+    return !/hafs|warsh|qalon|qalun|shu'?bah|shuba|quranicaudio/.test(n);
+  }
+  return true;
+}
 
 export const SearchView: React.FC<SearchViewProps> = ({
   reciters,
@@ -50,8 +71,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const matchingReciters = useMemo(() => {
     if (filter === "surahs") return [];
     let list = reciters;
-    if (filter === "full114") {
-      list = list.filter((r) => r.maxSurahs === 114);
+    if (filter !== "all") {
+      list = list.filter((r) =>
+        r.moshaf.some((m) => matchesRiwayah(m.name, filter))
+      );
     }
     if (!normalized) {
       return list.slice(0, 60);
@@ -67,7 +90,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   }, [filter, normalized, normalizedAr, query, reciters]);
 
   const matchingSurahs = useMemo(() => {
-    if (filter === "full114") return [];
+    if (filter !== "all" && filter !== "surahs") return [];
     if (!normalized) return filter === "surahs" ? SURAHS : SURAHS.slice(0, 12);
     return SURAHS.filter(
       (s) =>
@@ -84,19 +107,36 @@ export const SearchView: React.FC<SearchViewProps> = ({
       return [];
     }
     const pool =
-      filter === "full114"
-        ? reciters.filter((r) => r.maxSurahs === 114)
+      filter !== "all"
+        ? reciters.filter((r) => r.moshaf.some((m) => matchesRiwayah(m.name, filter)))
         : reciters;
     const seenIds = new Set(matchingReciters.map((r) => r.id));
     return findClosestReciters(pool, query).filter((r) => !seenIds.has(r.id));
   }, [filter, matchingReciters, normalized, query, reciters]);
 
   const suggestedSurahs = useMemo(() => {
-    if (!normalized || matchingSurahs.length > 0 || filter === "full114") {
+    if (!normalized || matchingSurahs.length > 0 || (filter !== "all" && filter !== "surahs")) {
       return [];
     }
     return findClosestSurahs(SURAHS, query);
   }, [filter, matchingSurahs.length, normalized, query]);
+
+  const filterTabs = useMemo(() => {
+    const candidates: { id: SearchFilter; label: string }[] = [
+      { id: "all", label: t("all") },
+      { id: "hafs", label: "Hafs" },
+      { id: "mujawwad", label: "Mujawwad" },
+      { id: "warsh", label: "Warsh" },
+      { id: "qalon", label: "Qalon" },
+      { id: "shubah", label: "Shu'bah" },
+      { id: "other", label: "Other Riwayat" },
+      { id: "surahs", label: t("surahs") },
+    ];
+    return candidates.filter((c) => {
+      if (c.id === "all" || c.id === "surahs") return true;
+      return reciters.some((r) => r.moshaf.some((m) => matchesRiwayah(m.name, c.id)));
+    });
+  }, [reciters, t]);
 
   const displayReciters =
     matchingReciters.length > 0
@@ -112,32 +152,21 @@ export const SearchView: React.FC<SearchViewProps> = ({
   return (
     <div className="p-6 space-y-6 pb-16">
       {/* Filter Pills */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          {(
-            [
-              { id: "all", label: `${t("all")} (${reciters.length})` },
-              {
-                id: "full114",
-                label: `${t("full114")} (${reciters.filter((r) => r.maxSurahs === 114).length})`,
-              },
-              { id: "surahs", label: t("all114Surahs") },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                filter === tab.id
-                  ? "bg-[var(--accent-emerald)] text-[var(--accent-contrast)]"
-                  : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        {filterTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilter(tab.id)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              filter === tab.id
+                ? "bg-[var(--accent-emerald)] text-[var(--accent-contrast)]"
+                : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* Matching or Closest-Match Reciters */}
@@ -159,7 +188,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
               return (
                 <div
                   key={reciter.id}
-                  onClick={() => onOpenReciter(reciter.id)}
+                  onClick={() => {
+                    const matchedMoshaf =
+                      filter !== "all" && filter !== "surahs"
+                        ? reciter.moshaf.find((m) => matchesRiwayah(m.name, filter))
+                        : undefined;
+                    onOpenReciter(reciter.id, matchedMoshaf?.id);
+                  }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
