@@ -5,18 +5,20 @@
   <p>
     <a href="https://furqaan-web.vercel.app/play">Open Web Player</a> •
     <a href="https://furqaan-web.vercel.app/download">Download (Windows &amp; Android)</a> •
-    <a href="https://furqaan-web.vercel.app">Website</a> •
-    <a href="#features">Features</a> •
-    <a href="#keyboard-shortcuts">Shortcuts</a> •
-    <a href="#development">Development</a>
+    <a href="https://furqaan-web.vercel.app">Website</a>
   </p>
 </div>
 
 ---
 
 <div align="center">
-  <img src="docs/preview.png" width="70%" alt="Furqaan Desktop Preview" />
-  <img src="docs/preview-mobile.png" width="24%" alt="Furqaan Mobile Preview" />
+  <img src="docs/preview.png" width="100%" alt="Furqaan Desktop Preview" />
+  <br /><br />
+  <img src="docs/preview-mobile.png" width="30%" alt="Furqaan Mobile Home" />
+  &nbsp;&nbsp;
+  <img src="docs/preview-mobile-player.png" width="30%" alt="Furqaan Mobile Player" />
+  &nbsp;&nbsp;
+  <img src="docs/preview-mobile-downloads.png" width="30%" alt="Furqaan Mobile Offline Downloads" />
 </div>
 
 ## Features
