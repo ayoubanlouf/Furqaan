@@ -630,18 +630,40 @@ export function useAudioPlayer(
     }
   }, [currentTime, currentTrack, duration, isPlaying, playbackRate]);
 
+  const lastAndroidPosSyncRef = useRef<{ time: number; dur: number }>({
+    time: -1,
+    dur: -1,
+  });
+  const androidArtworkSentRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const bridge = (
       window as unknown as {
         FurqaanAndroid?: {
-          updateMediaState?: (title: string, artist: string, isPlaying: boolean) => void;
+          updateMediaState?: (
+            title: string,
+            artist: string,
+            isPlaying: boolean,
+            artworkUrl: string,
+            durationMs: number,
+            positionMs: number,
+            speed: number
+          ) => void;
+          setMediaArtwork?: (artworkKey: string, dataUrl: string) => void;
+          updateMediaPosition?: (
+            positionMs: number,
+            durationMs: number,
+            isPlaying: boolean,
+            speed: number
+          ) => void;
           stopMediaService?: () => void;
         };
       }
     ).FurqaanAndroid;
     if (!bridge) return;
     if (!currentTrack) {
+      lastAndroidPosSyncRef.current = { time: -1, dur: -1 };
       bridge.stopMediaService?.();
       return;
     }
@@ -649,8 +671,85 @@ export function useAudioPlayer(
     const title = surah
       ? `${surah.number}. ${surah.transliteration}`
       : `Surah ${currentTrack.surahNumber}`;
-    bridge.updateMediaState?.(title, currentTrack.reciterName, isPlaying);
-  }, [currentTrack, isPlaying]);
+    const artworkUrl = getReciterPhotoUrl(currentTrack.reciterId) || "";
+    const durationMs =
+      Number.isFinite(duration) && duration > 0 ? Math.round(duration * 1000) : 0;
+    const audioPos = audioRef.current?.currentTime ?? currentTime;
+    const positionMs =
+      Number.isFinite(audioPos) && audioPos > 0 ? Math.round(audioPos * 1000) : 0;
+
+    bridge.updateMediaState?.(
+      title,
+      currentTrack.reciterName,
+      isPlaying,
+      artworkUrl,
+      durationMs,
+      positionMs,
+      playbackRate
+    );
+    lastAndroidPosSyncRef.current = { time: audioPos, dur: durationMs };
+
+    if (
+      artworkUrl &&
+      !artworkUrl.startsWith("http") &&
+      bridge.setMediaArtwork &&
+      !androidArtworkSentRef.current.has(artworkUrl)
+    ) {
+      let cancelled = false;
+      fetch(artworkUrl)
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => {
+          if (!blob || cancelled) return;
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (cancelled || typeof reader.result !== "string") return;
+            androidArtworkSentRef.current.add(artworkUrl);
+            bridge.setMediaArtwork?.(artworkUrl, reader.result);
+          };
+          reader.readAsDataURL(blob);
+        })
+        .catch(() => {
+          // Ignore artwork fetch error
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [currentTrack, duration, isPlaying, playbackRate]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !currentTrack) return;
+    const bridge = (
+      window as unknown as {
+        FurqaanAndroid?: {
+          updateMediaPosition?: (
+            positionMs: number,
+            durationMs: number,
+            isPlaying: boolean,
+            speed: number
+          ) => void;
+        };
+      }
+    ).FurqaanAndroid;
+    if (!bridge?.updateMediaPosition) return;
+    const durationMs =
+      Number.isFinite(duration) && duration > 0 ? Math.round(duration * 1000) : 0;
+    const pos = Number.isFinite(currentTime) && currentTime > 0 ? currentTime : 0;
+    const prev = lastAndroidPosSyncRef.current;
+    // Sync on duration change, seek jumps, or every ~3 seconds
+    if (
+      durationMs !== prev.dur ||
+      Math.abs(pos - prev.time) >= 2.5
+    ) {
+      lastAndroidPosSyncRef.current = { time: pos, dur: durationMs };
+      bridge.updateMediaPosition(
+        Math.round(pos * 1000),
+        durationMs,
+        isPlaying,
+        playbackRate
+      );
+    }
+  }, [currentTime, currentTrack, duration, isPlaying, playbackRate]);
 
   useEffect(() => {
     const onMediaAction = (e: Event) => {
@@ -660,10 +759,14 @@ export function useAudioPlayer(
       else if (action === "pause" && audio && !audio.paused) togglePlayPause();
       else if (action === "next") playNext();
       else if (action === "prev") playPrev();
+      else if (action.startsWith("seek:")) {
+        const sec = Number(action.slice(5));
+        if (Number.isFinite(sec)) seekTo(sec);
+      }
     };
     window.addEventListener("furqaan:media-action", onMediaAction);
     return () => window.removeEventListener("furqaan:media-action", onMediaAction);
-  }, [playNext, playPrev, togglePlayPause]);
+  }, [playNext, playPrev, seekTo, togglePlayPause]);
 
   // Global keyboard shortcuts (Spacebar play/pause, Left/Right seek ±10s, M mute)
   useEffect(() => {
