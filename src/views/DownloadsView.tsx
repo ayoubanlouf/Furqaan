@@ -186,18 +186,19 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
               }}
               className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors space-y-4 cursor-pointer"
             >
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <div>
-                  <div className="text-base font-bold text-[var(--text-primary)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="text-base font-bold text-[var(--text-primary)] truncate">
                     {g.reciterName}
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                    {g.moshafName} · {g.items.length} Surahs ·{" "}
+                  <div className="text-xs text-[var(--text-muted)] tabular-nums truncate">
+                    {g.moshafName} · {g.items.length}{" "}
+                    {g.items.length === 1 ? "Surah" : "Surahs"} ·{" "}
                     {formatBytes(g.totalBytes)}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   {g.tracks.length > 0 && (
                     <button
                       type="button"
@@ -219,7 +220,9 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
                         type: "moshaf",
                         reciterId: g.reciterId,
                         moshafId: g.moshafId,
-                        label: `${g.reciterName} (${g.items.length} Surahs)`,
+                        label: `${g.reciterName} (${g.items.length} ${
+                          g.items.length === 1 ? "Surah" : "Surahs"
+                        })`,
                       });
                     }}
                     className="p-2 rounded-full bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-rose-400 cursor-pointer"
@@ -231,14 +234,14 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              <div className="flex flex-wrap gap-2">
                 {g.items.map((item) => {
                   const surah = SURAH_BY_NUMBER.get(item.surahNumber);
                   const surahLabel = `${item.surahNumber}. ${surah?.transliteration ?? "Surah"}`;
                   return (
                     <div
                       key={item.trackKey}
-                      className="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs"
+                      className="group inline-flex items-center gap-2 max-w-full px-3 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs"
                     >
                       <span className="truncate text-left text-[var(--text-primary)] tabular-nums">
                         {surahLabel}
