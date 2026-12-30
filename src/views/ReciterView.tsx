@@ -155,6 +155,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
               onOpenContextMenu(e.clientX, e.clientY, {
                 kind: "reciter",
                 reciter,
+                moshafId: activeMoshaf.id,
               });
             }}
             className="relative px-6 pt-7 pb-6 space-y-5 overflow-hidden"
@@ -273,6 +274,7 @@ export const ReciterView: React.FC<ReciterViewProps> = ({
                   onOpenContextMenu(rect.left, rect.bottom + 6, {
                     kind: "reciter",
                     reciter,
+                    moshafId: activeMoshaf.id,
                   });
                 }}
                 className="p-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"

@@ -14,6 +14,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
   onCreate,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -23,6 +24,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
     if (!el) return;
     if (open && !el.open) {
       el.showModal();
+      requestAnimationFrame(() => nameInputRef.current?.focus());
     } else if (!open && el.open) {
       el.close();
     }
@@ -68,6 +70,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
             {t("name")}
           </label>
           <input
+            ref={nameInputRef}
             id="playlist-name"
             type="text"
             required

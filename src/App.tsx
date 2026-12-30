@@ -151,7 +151,7 @@ export function App() {
   );
   const [mobilePlayerOpen, setMobilePlayerOpen] = useState(false);
   const isMobile = viewportWidth < 768;
-  const isTablet = viewportWidth >= 768 && viewportWidth < 1100;
+  const isTablet = viewportWidth >= 768 && viewportWidth < 1024;
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [downloadProgressMap, setDownloadProgressMap] = useState<
     Map<string, DownloadProgressEvent>
@@ -456,7 +456,8 @@ export function App() {
   const player = useAudioPlayer(
     downloadsMap,
     refreshDb,
-    checkAndEnableOfflineIfDisconnected
+    checkAndEnableOfflineIfDisconnected,
+    offlineMode
   );
 
   // Sync Discord Rich Presence with current playback
@@ -514,13 +515,13 @@ export function App() {
 
   const handleTogglePin = useCallback(
     (pinKey: string) => {
-      setPinnedList((prev) => {
-        const exists = prev.includes(pinKey);
-        pushToast(exists ? "Unpinned from top" : "Pinned to top");
-        return exists ? prev.filter((k) => k !== pinKey) : [pinKey, ...prev];
-      });
+      const exists = pinnedKeys.has(pinKey);
+      pushToast(exists ? "Unpinned from top" : "Pinned to top");
+      setPinnedList((prev) =>
+        prev.includes(pinKey) ? prev.filter((k) => k !== pinKey) : [pinKey, ...prev]
+      );
     },
-    [pushToast]
+    [pinnedKeys, pushToast]
   );
 
   const handleCreatePlaylist = async (name: string, description: string) => {

@@ -164,12 +164,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               );
             })()}
           </div>
-          <div className="min-w-0 text-left">
+          <div className="min-w-0 text-start">
             <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
               {t("likedSurahs")}
             </div>
             <div className="text-xs text-[var(--text-muted)] tabular-nums">
-              {favoriteTracks.length} {t("surahs")}
+              {favoriteTracks.length}{" "}
+              {favoriteTracks.length === 1 ? t("surahSingular") : t("surahs")}
             </div>
           </div>
         </button>
@@ -285,7 +286,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </span>
                       </div>
                       <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                        Playlist · {pl.tracks.length}
+                        {t("playlist")} · {pl.tracks.length}{" "}
+                        {pl.tracks.length === 1 ? t("surahSingular") : t("surahs")}
                       </div>
                     </div>
                   </motion.button>
@@ -376,7 +378,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </span>
                     </div>
                     <div className="text-xs text-[var(--text-muted)]">
-                      Reciter · {r.maxSurahs} Surahs
+                      {t("reciter")} · {r.maxSurahs}{" "}
+                      {r.maxSurahs === 1 ? t("surahSingular") : t("surahs")}
                     </div>
                   </div>
                 </motion.button>

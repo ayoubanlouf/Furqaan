@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 
 export type WebsiteRoute = "home" | "download" | "changelog" | "about" | "play";
 
@@ -16,6 +16,7 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -67,7 +68,7 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
             </span>
           </button>
 
-          <nav className="flex items-center gap-4 sm:gap-6">
+          <nav className="flex items-center gap-3 sm:gap-6">
             <button
               type="button"
               onClick={() => onNavigate("/", "#features")}
@@ -93,20 +94,80 @@ export const WebsiteLayout: React.FC<WebsiteLayoutProps> = ({
               href="https://github.com/ayoubanlouf/Furqaan"
               target="_blank"
               rel="noreferrer"
-              className="hidden lg:inline text-sm font-medium text-[#9aa4b2] hover:text-white transition-colors"
+              className="hidden sm:inline text-sm font-medium text-[#9aa4b2] hover:text-white transition-colors"
             >
               GitHub
             </a>
             <button
               type="button"
               onClick={() => onNavigate("/play")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#10b981] hover:bg-[#0ea572] text-[#051b14] text-sm font-bold transition-colors cursor-pointer shadow-lg shadow-[#10b981]/20"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-[#10b981] hover:bg-[#0ea572] text-[#051b14] text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer shadow-lg shadow-[#10b981]/20"
             >
               Open Web Player
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              aria-label="Toggle navigation menu"
+              className="sm:hidden p-2 rounded-xl bg-white/[0.06] border border-white/[0.1] text-white cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </nav>
         </div>
+        {mobileMenuOpen && (
+          <div className="sm:hidden border-t border-white/[0.07] bg-[#090c10]/95 backdrop-blur-xl px-6 py-4 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigate("/", "#features");
+              }}
+              className="text-left text-sm font-medium text-[#9aa4b2] hover:text-white cursor-pointer"
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigate("/download");
+              }}
+              className={`text-left ${linkClass("download")}`}
+            >
+              Download
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigate("/changelog");
+              }}
+              className={`text-left ${linkClass("changelog")}`}
+            >
+              Changelog
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigate("/about");
+              }}
+              className={`text-left ${linkClass("about")}`}
+            >
+              About
+            </button>
+            <a
+              href="https://github.com/ayoubanlouf/Furqaan"
+              target="_blank"
+              rel="noreferrer"
+              className="text-left text-sm font-medium text-[#9aa4b2] hover:text-white"
+            >
+              GitHub
+            </a>
+          </div>
+        )}
       </header>
 
       <main className="flex-1 w-full">{children}</main>

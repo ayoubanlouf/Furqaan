@@ -19,7 +19,7 @@ interface WebsiteHomePageProps {
 const FEATURES = [
   {
     icon: Headphones,
-    title: "320+ Reciters & 114 Surahs",
+    title: "455+ Reciters & 114 Surahs",
     desc: "Browse and stream a comprehensive Quran audio catalog with multiple Moshafs and Riwayat per reciter.",
   },
   {
@@ -70,7 +70,7 @@ export const WebsiteHomePage: React.FC<WebsiteHomePageProps> = ({
         </h1>
 
         <p className="text-base sm:text-lg text-[#9aa4b2] max-w-2xl mx-auto leading-relaxed">
-          Furqaan is a fast, lightweight Quran audio player with 320+ reciters,
+          Furqaan is a fast, lightweight Quran audio player with 455+ reciters,
           all 114 surahs, offline listening, and custom playlists — built for
           focused, distraction-free recitation.
         </p>

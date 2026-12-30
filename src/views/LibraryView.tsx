@@ -76,7 +76,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex items-center gap-2 flex-wrap">
         {(
           [
             { id: "playlists", label: `${t("playlists")} (${playlists.length})`, icon: ListMusic },

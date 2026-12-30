@@ -15,7 +15,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts }) => {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"
+      className="fixed bottom-36 md:bottom-24 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"
     >
       <AnimatePresence>
         {toasts.map((t) => (

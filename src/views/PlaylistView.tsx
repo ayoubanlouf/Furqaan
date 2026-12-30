@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { CheckCircle2, Download, MoreHorizontal, Pause, Play, Trash2 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { arabicNormalize } from "../services/fuzzySearch";
@@ -48,6 +48,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   onDeletePlaylist,
 }) => {
   const { t } = useI18n();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const missingDownloads = playlist.tracks.filter(
     (t) => !downloadedTrackKeys.has(t.trackKey)
   );
@@ -117,33 +118,34 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                 playlist,
               });
             }}
-            className="px-6 md:px-8 pt-8 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4"
+            className="px-6 md:px-8 pt-8 pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4"
             style={{
               backgroundImage:
                 "radial-gradient(ellipse 80% 110% at 15% 0%, var(--accent-emerald-glow) 0%, transparent 72%)",
             }}
           >
-        <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left">
+        <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left min-w-0">
           <PlaylistMosaicCover
             tracks={playlist.tracks}
-            sizeClass="w-24 h-24 rounded-2xl"
+            sizeClass="w-24 h-24 rounded-2xl shrink-0"
           />
-          <div className="space-y-1">
-            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+          <div className="space-y-1 min-w-0">
+            <h1 className="text-2xl xl:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] truncate">
               {playlist.name}
             </h1>
             {playlist.description && (
-              <p className="text-sm text-[var(--text-secondary)]">
+              <p className="text-sm text-[var(--text-secondary)] line-clamp-2">
                 {playlist.description}
               </p>
             )}
             <p className="text-xs text-[var(--text-muted)] tabular-nums">
-              {playlist.tracks.length} {t("surahs")}
+              {playlist.tracks.length}{" "}
+              {playlist.tracks.length === 1 ? "Surah" : t("surahs")}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center justify-center sm:justify-start gap-2.5 flex-wrap">
+        <div className="flex items-center justify-center sm:justify-start gap-2.5 flex-wrap shrink-0">
           <button
             type="button"
             disabled={playlist.tracks.length === 0 || (isThisPlaylistActive && isPlaying)}
@@ -203,7 +205,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onDeletePlaylist(playlist.id)}
+            onClick={() => setConfirmDelete(true)}
             aria-label={t("deletePlaylist")}
             className="p-2.5 rounded-full bg-[var(--bg-elevated)] hover:bg-rose-950/60 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-rose-400 cursor-pointer"
           >
@@ -273,6 +275,49 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
           </div>
         )}
       </div>
+
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setConfirmDelete(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("deletePlaylist")}
+            className="w-full max-w-sm rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-[var(--text-primary)]">
+                {t("deletePlaylist")}?
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Delete <span className="font-semibold text-[var(--text-primary)]">{playlist.name}</span>? This cannot be undone.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="px-4 py-2 rounded-full bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDelete(false);
+                  onDeletePlaylist(playlist.id);
+                }}
+                className="px-4 py-2 rounded-full bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

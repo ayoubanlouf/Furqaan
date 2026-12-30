@@ -321,7 +321,10 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
             </div>
 
             <div className="space-y-1">
-              {queue.map((t, idx) => {
+              {queue
+                .map((t, idx) => ({ t, idx }))
+                .filter(({ idx }) => idx >= queueIndex)
+                .map(({ t, idx }) => {
                 const s = SURAH_BY_NUMBER.get(t.surahNumber);
                 const active = idx === queueIndex;
                 return (
@@ -354,7 +357,7 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                       </div>
                     </button>
 
-                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                    <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity shrink-0">
                       <button
                         type="button"
                         disabled={idx === 0}

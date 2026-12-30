@@ -211,7 +211,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                       onClick={() =>
                         onThemeChange({ ...theme, surface: opt.id })
                       }
-                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer space-y-2 ${
+                      className={`p-3 rounded-xl border text-start transition-all cursor-pointer space-y-2 ${
                         active
                           ? "border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
@@ -223,10 +223,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                       />
                       <div>
                         <div className="text-xs font-bold text-[var(--text-primary)]">
-                          {opt.label}
+                          {t(`surface_${opt.id}` as "surface_obscure")}
                         </div>
                         <div className="text-[10px] text-[var(--text-muted)]">
-                          {opt.description}
+                          {t(`surface_${opt.id}Desc` as "surface_obscureDesc")}
                         </div>
                       </div>
                     </button>
@@ -237,7 +237,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 
             <div className="space-y-2.5">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Accent Color
+                {t("accentColor")}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {ACCENT_OPTIONS.map((opt) => {
@@ -264,7 +264,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                         )}
                       </span>
                       <span className="text-xs font-semibold text-[var(--text-primary)]">
-                        {opt.label}
+                        {t(`accent_${opt.id}` as "accent_emerald")}
                       </span>
                     </button>
                   );

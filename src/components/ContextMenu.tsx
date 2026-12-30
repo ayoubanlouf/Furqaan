@@ -20,7 +20,7 @@ import { useI18n } from "../i18n";
 export type ContextMenuTarget =
   | { kind: "track"; track: TrackRef }
   | { kind: "playlist"; playlist: Playlist }
-  | { kind: "reciter"; reciter: Reciter };
+  | { kind: "reciter"; reciter: Reciter; moshafId?: number };
 
 export interface ContextMenuState {
   x: number;
@@ -348,10 +348,14 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       })()}
 
       {menu.target.kind === "reciter" && (() => {
-        const rec = menu.target.reciter;
+        const recTarget = menu.target as Extract<ContextMenuTarget, { kind: "reciter" }>;
+        const rec = recTarget.reciter;
         const pinKey = `rec:${rec.id}`;
         const isPinned = pinnedKeys.has(pinKey);
-        const primary = rec.moshaf[0];
+        const primary =
+          (recTarget.moshafId
+            ? rec.moshaf.find((m) => m.id === recTarget.moshafId)
+            : undefined) ?? rec.moshaf[0];
         const tracks: TrackRef[] = primary
           ? primary.surahList.map((s) => ({
               trackKey: `${rec.id}:${primary.id}:${s}`,

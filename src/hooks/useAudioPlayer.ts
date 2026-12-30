@@ -110,7 +110,8 @@ export function formatTime(seconds: number): string {
 export function useAudioPlayer(
   downloadsMap: Map<string, DownloadedTrack>,
   onHistoryUpdated?: () => void,
-  onStreamError?: () => void
+  onStreamError?: () => void,
+  offlineMode = false
 ) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
@@ -241,11 +242,20 @@ export function useAudioPlayer(
     (track: TrackRef, startAtSecs = 0) => {
       const audio = audioRef.current;
       if (!audio) return;
+      const local = downloadsMap.get(track.trackKey);
+      if (offlineMode && !local) {
+        audio.pause();
+        setIsPlaying(false);
+        setIsBuffering(false);
+        setError("Offline Mode is on — download this surah to play offline.");
+        return;
+      }
       const seq = ++loadSeqRef.current;
       pendingSeekRef.current = startAtSecs > 0 ? startAtSecs : null;
+      setCurrentTime(startAtSecs > 0 ? startAtSecs : 0);
+      setDuration(0);
       setError(null);
       setIsBuffering(true);
-      const local = downloadsMap.get(track.trackKey);
       resolvePlayableUrlAsync(track, local?.filePath).then(({ url, isObjectUrl }) => {
         if (seq !== loadSeqRef.current) {
           if (isObjectUrl) URL.revokeObjectURL(url);
@@ -276,7 +286,7 @@ export function useAudioPlayer(
           });
       });
     },
-    [downloadsMap, isMuted, onHistoryUpdated, onStreamError, playbackRate, volume]
+    [downloadsMap, isMuted, offlineMode, onHistoryUpdated, onStreamError, playbackRate, volume]
   );
 
   const playQueue = useCallback(
