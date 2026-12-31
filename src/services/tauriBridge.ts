@@ -230,7 +230,6 @@ export async function downloadTracks(tracks: TrackRef[]): Promise<void> {
     const cache = await caches.open(WEB_AUDIO_CACHE);
 
     for (const t of tracks) {
-      const url = buildSurahAudioUrl(t.serverUrl, t.surahNumber);
       emitWebProgress({
         trackKey: t.trackKey,
         downloadedBytes: 0,
@@ -239,6 +238,10 @@ export async function downloadTracks(tracks: TrackRef[]): Promise<void> {
         filePath: null,
         error: null,
       });
+    }
+
+    for (const t of tracks) {
+      const url = buildSurahAudioUrl(t.serverUrl, t.surahNumber);
       if (signal.aborted) {
         emitWebProgress({
           trackKey: t.trackKey,

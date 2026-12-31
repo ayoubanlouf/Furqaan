@@ -50,9 +50,21 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
     [reciters]
   );
 
-  const activeItems = Array.from(downloadProgressMap.values()).filter(
-    (p) => p.status === "queued" || p.status === "downloading"
+  const activeItems = Array.from(downloadProgressMap.values())
+    .filter((p) => p.status === "queued" || p.status === "downloading")
+    .sort((a, b) => (a.status === "downloading" ? -1 : b.status === "downloading" ? 1 : 0));
+
+  const errorItems = Array.from(downloadProgressMap.values()).filter(
+    (p) => p.status === "error"
   );
+
+  const formatTrackLabel = (trackKey: string) => {
+    const [recIdStr, , surahStr] = trackKey.split(":");
+    const rec = reciterMap.get(Number(recIdStr));
+    const surah = SURAH_BY_NUMBER.get(Number(surahStr));
+    const surahLabel = surah ? `${surah.number}. ${surah.transliteration}` : `Surah ${surahStr}`;
+    return rec ? `${surahLabel} · ${rec.name}` : surahLabel;
+  };
 
   const groupedByMoshaf = useMemo(() => {
     const groups = new Map<
@@ -140,9 +152,9 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
                   : 0;
               return (
                 <div key={item.trackKey} className="space-y-1">
-                  <div className="flex justify-between text-xs text-[var(--text-secondary)] tabular-nums">
-                    <span>{item.trackKey}</span>
-                    <span>{item.status === "queued" ? "Queued" : `${pct}%`}</span>
+                  <div className="flex justify-between text-xs text-[var(--text-secondary)] tabular-nums gap-2">
+                    <span className="truncate">{formatTrackLabel(item.trackKey)}</span>
+                    <span className="shrink-0">{item.status === "queued" ? "Queued" : `${pct}%`}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-[var(--bg-surface)] overflow-hidden">
                     <div
@@ -153,6 +165,23 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {/* Failed Downloads */}
+      {errorItems.length > 0 && (
+        <section className="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 space-y-2">
+          <div className="text-xs font-semibold text-rose-400">
+            {errorItems.length} download(s) failed
+          </div>
+          <div className="space-y-1 max-h-36 overflow-y-auto">
+            {errorItems.slice(0, 10).map((item) => (
+              <div key={item.trackKey} className="flex justify-between text-xs text-[var(--text-secondary)] gap-2">
+                <span className="truncate">{formatTrackLabel(item.trackKey)}</span>
+                <span className="text-rose-400 shrink-0">{item.error || "Error"}</span>
+              </div>
+            ))}
           </div>
         </section>
       )}

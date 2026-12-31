@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
@@ -60,7 +61,13 @@ pub async fn download_tracks(
 ) -> Result<(), String> {
     manager.cancel_flag.store(false, Ordering::SeqCst);
     let base_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Furqaan/1.0.4 Chrome/120.0.0.0 Safari/537.36")
+        .connect_timeout(Duration::from_secs(20))
+        .timeout(Duration::from_secs(300))
+        .redirect(reqwest::redirect::Policy::limited(10))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
 
     for track in tracks {
         let _ = app.emit(
@@ -139,23 +146,43 @@ pub async fn download_tracks(
             }
 
             let part_path = target_path.with_extension("mp3.part");
-            let resp = match client_clone.get(&track.url).send().await {
-                Ok(r) if r.status().is_success() => r,
-                Ok(r) => {
+            let mut resp_opt = None;
+            let mut last_err = String::new();
+            for attempt in 0..3 {
+                if cancel.load(Ordering::SeqCst) {
                     let _ = app_handle.emit(
                         "download-progress",
                         DownloadProgressEvent {
-                            track_key: track.track_key,
+                            track_key: track.track_key.clone(),
                             downloaded_bytes: 0,
                             total_bytes: None,
-                            status: "error".to_string(),
+                            status: "cancelled".to_string(),
                             file_path: None,
-                            error: Some(format!("HTTP {}", r.status())),
+                            error: None,
                         },
                     );
                     return;
                 }
-                Err(e) => {
+                match client_clone.get(&track.url).send().await {
+                    Ok(r) if r.status().is_success() => {
+                        resp_opt = Some(r);
+                        break;
+                    }
+                    Ok(r) => {
+                        last_err = format!("HTTP {}", r.status());
+                    }
+                    Err(e) => {
+                        last_err = e.to_string();
+                    }
+                }
+                if attempt < 2 {
+                    tokio::time::sleep(Duration::from_millis(600 * (attempt as u64 + 1))).await;
+                }
+            }
+
+            let resp = match resp_opt {
+                Some(r) => r,
+                None => {
                     let _ = app_handle.emit(
                         "download-progress",
                         DownloadProgressEvent {
@@ -164,7 +191,7 @@ pub async fn download_tracks(
                             total_bytes: None,
                             status: "error".to_string(),
                             file_path: None,
-                            error: Some(e.to_string()),
+                            error: Some(last_err),
                         },
                     );
                     return;

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { CheckCircle2, Download, MoreHorizontal, Pause, Play, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, Loader2, MoreHorizontal, Pause, Play, Trash2 } from "lucide-react";
 import { SURAH_BY_NUMBER } from "../data/surahs";
 import { arabicNormalize } from "../services/fuzzySearch";
 import { DownloadProgressEvent, HistoryItem, Playlist, TrackRef } from "../types";
@@ -26,6 +26,7 @@ interface PlaylistViewProps {
   onOpenContextMenu: (x: number, y: number, target: ContextMenuTarget) => void;
   onRemoveFromPlaylist: (playlistId: string, trackKey: string) => void;
   onDeletePlaylist: (playlistId: string) => void;
+  onCancelDownloads?: () => void;
 }
 
 export const PlaylistView: React.FC<PlaylistViewProps> = ({
@@ -46,9 +47,19 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   onOpenContextMenu,
   onRemoveFromPlaylist,
   onDeletePlaylist,
+  onCancelDownloads,
 }) => {
   const { t } = useI18n();
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const activeBatchCount = useMemo(() => {
+    let n = 0;
+    for (const t of playlist.tracks) {
+      const p = downloadProgressMap.get(t.trackKey);
+      if (p && (p.status === "queued" || p.status === "downloading")) n++;
+    }
+    return n;
+  }, [downloadProgressMap, playlist.tracks]);
   const missingDownloads = playlist.tracks.filter(
     (t) => !downloadedTrackKeys.has(t.trackKey)
   );
@@ -171,7 +182,16 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
           </button>
 
           {playlist.tracks.length > 0 &&
-            (allDownloaded ? (
+            (activeBatchCount > 0 ? (
+              <button
+                type="button"
+                onClick={onCancelDownloads}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-sm font-semibold text-amber-400 cursor-pointer"
+              >
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {t("download")} ({activeBatchCount}) · {t("cancel")}
+              </button>
+            ) : allDownloaded ? (
               <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)] text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
                 {t("playlistOffline")}

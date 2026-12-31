@@ -56,6 +56,8 @@ export const TrackRow: React.FC<TrackRowProps> = ({
     downloadProgress?.status === "queued" ||
     downloadProgress?.status === "downloading";
 
+  const isError = downloadProgress?.status === "error";
+
   const pct =
     downloadProgress?.totalBytes && downloadProgress.totalBytes > 0
       ? Math.round(
@@ -153,7 +155,11 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         ) : isDownloading ? (
           <span
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-[var(--accent-emerald)] tabular-nums"
-            title="Downloading..."
+            title={
+              downloadProgress?.status === "queued"
+                ? "Queued for download"
+                : "Downloading..."
+            }
           >
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             {pct !== null ? `${pct}%` : ""}
@@ -162,9 +168,17 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           <button
             type="button"
             onClick={onDownload}
-            title="Download surah for offline play"
+            title={
+              isError
+                ? downloadProgress?.error || "Download failed — click to retry"
+                : "Download surah for offline play"
+            }
             aria-label={`Download ${surah.transliteration}`}
-            className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer"
+            className={`p-2 rounded-lg hover:bg-white/[0.06] transition-opacity cursor-pointer ${
+              isError
+                ? "text-rose-400 opacity-100"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)] opacity-70 group-hover:opacity-100"
+            }`}
           >
             <Download className="w-4 h-4" />
           </button>

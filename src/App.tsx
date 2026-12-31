@@ -409,6 +409,8 @@ export function App() {
     refreshDb();
   }, [loadCatalog, refreshDb]);
 
+  const lastDownloadErrToastRef = useRef<number>(0);
+
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     listenDownloadProgress((evt) => {
@@ -423,6 +425,14 @@ export function App() {
       });
       if (evt.status === "completed") {
         refreshDb();
+      } else if (evt.status === "error") {
+        const now = Date.now();
+        if (now - lastDownloadErrToastRef.current > 4000) {
+          lastDownloadErrToastRef.current = now;
+          pushToast(
+            evt.error ? `Download failed: ${evt.error}` : "Download failed"
+          );
+        }
       }
     }).then((fn) => {
       unlisten = fn;
@@ -430,7 +440,7 @@ export function App() {
     return () => {
       unlisten?.();
     };
-  }, [refreshDb]);
+  }, [pushToast, refreshDb]);
 
   const downloadsMap = useMemo(
     () => new Map(dbState.downloads.map((d) => [d.trackKey, d])),
@@ -596,7 +606,13 @@ export function App() {
         ? "Downloading surah..."
         : `Queued ${tracks.length} surahs for download`
     );
-    await downloadTracks(tracks);
+    try {
+      await downloadTracks(tracks);
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? `Download failed: ${err.message}` : "Download failed"
+      );
+    }
   };
 
   const handleDeleteDownload = async (trackKey: string) => {
@@ -849,6 +865,7 @@ export function App() {
                   onOpenContextMenu={handleOpenContextMenu}
                   onRemoveFromPlaylist={handleRemoveFromPlaylist}
                   onDeletePlaylist={handleDeletePlaylist}
+                  onCancelDownloads={cancelAllDownloads}
                 />
               )}
 
