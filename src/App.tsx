@@ -298,9 +298,20 @@ export function App() {
           setUpdateStatus("You are on the latest version.");
           if (!silent) pushToast("Furqaan is up to date");
         }
-      } catch {
-        setUpdateStatus("Could not check for updates right now.");
-        if (!silent) pushToast("Update check failed");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setUpdateStatus(
+          msg && msg !== "undefined"
+            ? `Could not check for updates: ${msg}`
+            : "Could not check for updates right now."
+        );
+        if (!silent) {
+          pushToast(
+            msg && msg !== "undefined"
+              ? `Update check failed: ${msg}`
+              : "Update check failed"
+          );
+        }
       } finally {
         setCheckingUpdate(false);
         setInstallingUpdate(false);
