@@ -17,6 +17,7 @@ import { SettingsDialog, SystemSettings } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { ToastContainer, ToastMessage } from "./components/ToastContainer";
 import { TopBar } from "./components/TopBar";
+import { UpdateDialog } from "./components/UpdateDialog";
 import { applyTheme, loadSavedTheme, ThemeConfig } from "./data/themes";
 import { getReciterPhotoUrl } from "./data/reciterPhotos";
 import { SURAH_BY_NUMBER } from "./data/surahs";
@@ -25,6 +26,7 @@ import { fetchRecitersCatalog } from "./services/mp3quran";
 import {
   cancelAllDownloads,
   checkForAppUpdate,
+  isAndroidTauri,
   isTauriRuntime,
   dbAddTrackToPlaylist,
   dbCreatePlaylist,
@@ -146,6 +148,11 @@ export function App() {
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<{
+    version: string;
+    notes?: string;
+    install: () => Promise<void>;
+  } | null>(null);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== "undefined" ? window.innerWidth : 1280
   );
@@ -276,42 +283,57 @@ export function App() {
     }
   }, [navIndex, navStack]);
 
+  const formatUpdateError = (err: unknown): string => {
+    const raw = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+    if (
+      raw.includes("network") ||
+      raw.includes("timeout") ||
+      raw.includes("timed out") ||
+      raw.includes("dns") ||
+      raw.includes("connect") ||
+      raw.includes("failed to fetch") ||
+      raw.includes("error sending request") ||
+      raw.includes("offline")
+    ) {
+      return "Unable to reach the update server. Check your internet connection and try again.";
+    }
+    if (raw.includes("signature") || raw.includes("verify") || raw.includes("pubkey")) {
+      return "Could not verify the update package. Please download the latest version from our website.";
+    }
+    if (raw.includes("404") || raw.includes("json") || raw.includes("release") || raw.includes("parse")) {
+      return "Update information is temporarily unavailable. Please try again later.";
+    }
+    return "Could not check for updates right now. Please try again later.";
+  };
+
   const handleCheckForUpdates = useCallback(
     async (silent = false) => {
       setCheckingUpdate(true);
       try {
         const res = await checkForAppUpdate();
-        if (res.available && res.version) {
+        if (res.available && res.version && res.install) {
           setCheckingUpdate(false);
-          if (!silent || systemSettings.autoInstallUpdates) {
+          if (silent && systemSettings.autoInstallUpdates) {
             setInstallingUpdate(true);
             setUpdateStatus(`Downloading & installing v${res.version}...`);
             pushToast(`Furqaan v${res.version} available — downloading & installing...`);
-            await res.install?.();
+            await res.install();
           } else {
-            setUpdateStatus(
-              `Update v${res.version} available — click Check for Updates to install`
-            );
-            pushToast(`Furqaan v${res.version} is available (Settings → Updates)`);
+            setUpdateStatus(`Update v${res.version} is available.`);
+            setAvailableUpdate({
+              version: res.version,
+              notes: res.notes,
+              install: res.install,
+            });
           }
         } else {
           setUpdateStatus("You are on the latest version.");
           if (!silent) pushToast("Furqaan is up to date");
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        setUpdateStatus(
-          msg && msg !== "undefined"
-            ? `Could not check for updates: ${msg}`
-            : "Could not check for updates right now."
-        );
-        if (!silent) {
-          pushToast(
-            msg && msg !== "undefined"
-              ? `Update check failed: ${msg}`
-              : "Update check failed"
-          );
-        }
+        const friendly = formatUpdateError(err);
+        setUpdateStatus(friendly);
+        if (!silent) pushToast(friendly);
       } finally {
         setCheckingUpdate(false);
         setInstallingUpdate(false);
@@ -319,6 +341,22 @@ export function App() {
     },
     [pushToast, systemSettings.autoInstallUpdates]
   );
+
+  const handleInstallAvailableUpdate = useCallback(async () => {
+    if (!availableUpdate) return;
+    setInstallingUpdate(true);
+    setUpdateStatus(`Downloading & installing v${availableUpdate.version}...`);
+    try {
+      await availableUpdate.install();
+      setAvailableUpdate(null);
+    } catch (err) {
+      const friendly = formatUpdateError(err);
+      setUpdateStatus(friendly);
+      pushToast(friendly);
+    } finally {
+      setInstallingUpdate(false);
+    }
+  }, [availableUpdate, pushToast]);
 
   useEffect(() => {
     if (systemSettings.autoCheckUpdates) {
@@ -1117,6 +1155,16 @@ export function App() {
           pushToast("Cleared offline downloads");
         }}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <UpdateDialog
+        open={Boolean(availableUpdate)}
+        version={availableUpdate?.version ?? ""}
+        notes={availableUpdate?.notes}
+        installing={installingUpdate}
+        isAndroid={isAndroidTauri()}
+        onDownload={handleInstallAvailableUpdate}
+        onDismiss={() => setAvailableUpdate(null)}
       />
 
       <ContextMenu

@@ -440,6 +440,7 @@ export async function updateDiscordPresence(params: {
 export async function checkForAppUpdate(): Promise<{
   available: boolean;
   version?: string;
+  notes?: string;
   install?: () => Promise<void>;
 }> {
   if (!isTauriRuntime()) {
@@ -447,10 +448,12 @@ export async function checkForAppUpdate(): Promise<{
   }
   if (isAndroidTauri()) {
     let remoteVer = "";
+    let notes = "";
     try {
       const raw = await invoke<string>("check_android_update");
-      const data = JSON.parse(raw) as { version?: string };
+      const data = JSON.parse(raw) as { version?: string; notes?: string };
       remoteVer = (data.version ?? "").replace(/^v/i, "");
+      notes = data.notes ?? "";
     } catch {
       const res = await fetch(
         "https://api.github.com/repos/ayoubanlouf/Furqaan/releases/latest",
@@ -459,8 +462,9 @@ export async function checkForAppUpdate(): Promise<{
       if (!res.ok) {
         throw new Error(`Update check failed (${res.status})`);
       }
-      const data = (await res.json()) as { tag_name?: string };
+      const data = (await res.json()) as { tag_name?: string; body?: string };
       remoteVer = (data.tag_name ?? "").replace(/^v/i, "");
+      notes = data.body ?? "";
     }
     if (!remoteVer || compareSemver(remoteVer, APP_VERSION) <= 0) {
       return { available: false };
@@ -469,6 +473,7 @@ export async function checkForAppUpdate(): Promise<{
     return {
       available: true,
       version: remoteVer,
+      notes,
       install: async () => {
         const { openUrl } = await import("@tauri-apps/plugin-opener");
         await openUrl(apkUrl);
@@ -483,6 +488,7 @@ export async function checkForAppUpdate(): Promise<{
   return {
     available: true,
     version: update.version,
+    notes: update.body ?? undefined,
     install: async () => {
       await update.downloadAndInstall();
       const { relaunch } = await import("@tauri-apps/plugin-process");
