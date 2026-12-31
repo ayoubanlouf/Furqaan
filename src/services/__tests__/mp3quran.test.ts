@@ -97,4 +97,57 @@ describe("mp3quran catalog helpers", () => {
       merged.filter((r) => r.name.toLowerCase().includes("dosari"))
     ).toHaveLength(1);
   });
+
+  it("appends verified extra moshafs onto existing partial reciters and sorts by surah count", () => {
+    const merged = mergeReciterCatalog(
+      [
+        {
+          id: 500,
+          name: "Sample Partial Reciter",
+          letter: "S",
+          moshaf: [
+            {
+              id: 5001,
+              name: "Hafs (Partial)",
+              server: "https://server.mp3quran.net/sample/",
+              surah_total: 2,
+              surah_list: "1,2",
+            },
+          ],
+        },
+      ],
+      [{ id: 500, name: "قارئ تجريبي", moshaf: [] }],
+      [],
+      [
+        {
+          id: 200500,
+          name: "Sample Partial Reciter",
+          nameAr: "قارئ تجريبي",
+          letter: "S",
+          maxSurahs: 4,
+          moshaf: [
+            {
+              id: 200501,
+              name: "Way2Quran Hafs",
+              server: "https://media.way2quran.com/sample/hafs/",
+              surahTotal: 4,
+              surahList: [1, 2, 3, 4],
+            },
+            {
+              id: 200502,
+              name: "Duplicate Server",
+              server: "https://server.mp3quran.net/sample",
+              surahTotal: 2,
+              surahList: [1, 2],
+            },
+          ],
+        },
+      ]
+    );
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0].maxSurahs).toBe(4);
+    expect(merged[0].moshaf).toHaveLength(2);
+    expect(merged[0].moshaf[0].name).toBe("Way2Quran Hafs");
+  });
 });

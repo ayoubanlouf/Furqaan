@@ -148,10 +148,12 @@ export function App() {
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [updateDownloadPct, setUpdateDownloadPct] = useState<number | null>(null);
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const [availableUpdate, setAvailableUpdate] = useState<{
     version: string;
     notes?: string;
-    install: () => Promise<void>;
+    install: (onProgress?: (pct: number) => void) => Promise<void>;
   } | null>(null);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== "undefined" ? window.innerWidth : 1280
@@ -315,9 +317,10 @@ export function App() {
           setCheckingUpdate(false);
           if (silent && systemSettings.autoInstallUpdates) {
             setInstallingUpdate(true);
+            setUpdateDownloadPct(0);
             setUpdateStatus(`Downloading & installing v${res.version}...`);
             pushToast(`Furqaan v${res.version} available — downloading & installing...`);
-            await res.install();
+            await res.install((pct) => setUpdateDownloadPct(pct));
           } else {
             setUpdateStatus(`Update v${res.version} is available.`);
             setAvailableUpdate({
@@ -325,6 +328,7 @@ export function App() {
               notes: res.notes,
               install: res.install,
             });
+            setUpdateDialogOpen(true);
           }
         } else {
           setUpdateStatus("You are on the latest version.");
@@ -345,9 +349,11 @@ export function App() {
   const handleInstallAvailableUpdate = useCallback(async () => {
     if (!availableUpdate) return;
     setInstallingUpdate(true);
+    setUpdateDownloadPct(0);
     setUpdateStatus(`Downloading & installing v${availableUpdate.version}...`);
     try {
-      await availableUpdate.install();
+      await availableUpdate.install((pct) => setUpdateDownloadPct(pct));
+      setUpdateDialogOpen(false);
       setAvailableUpdate(null);
     } catch (err) {
       const friendly = formatUpdateError(err);
@@ -355,6 +361,7 @@ export function App() {
       pushToast(friendly);
     } finally {
       setInstallingUpdate(false);
+      setUpdateDownloadPct(null);
     }
   }, [availableUpdate, pushToast]);
 
@@ -754,6 +761,9 @@ export function App() {
         globalQuery={globalQuery}
         offlineMode={offlineMode}
         activeDownloadsCount={activeDownloadsCount}
+        hasAvailableUpdate={Boolean(availableUpdate)}
+        installingUpdate={installingUpdate}
+        updateDownloadPct={updateDownloadPct}
         rightPanelOpen={rightPanelOpen}
         onBack={goBack}
         onForward={goForward}
@@ -763,6 +773,7 @@ export function App() {
         onToggleOfflineMode={handleToggleOfflineMode}
         onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenUpdateDialog={() => setUpdateDialogOpen(true)}
       />
 
       {/* Resizable 3-Column Bento Workspace (adapts cleanly for Tablet & Mobile) */}
@@ -1139,6 +1150,8 @@ export function App() {
         updateStatus={updateStatus}
         checkingUpdate={checkingUpdate}
         installingUpdate={installingUpdate}
+        hasAvailableUpdate={Boolean(availableUpdate)}
+        updateDownloadPct={updateDownloadPct}
         sleepTimerMode={player.state.sleepTimerMode}
         sleepRemainingSecs={player.state.sleepRemainingSecs}
         onSetSleepTimer={player.setSleepTimer}
@@ -1146,6 +1159,7 @@ export function App() {
         onSystemSettingsChange={setSystemSettings}
         onToggleOfflineMode={handleToggleOfflineMode}
         onCheckForUpdates={() => handleCheckForUpdates(false)}
+        onInstallUpdate={handleInstallAvailableUpdate}
         onOpenDownloads={() => navigate({ kind: "downloads" })}
         onClearAllDownloads={async () => {
           const keys = dbState.downloads.map((d) => d.trackKey);
@@ -1158,13 +1172,14 @@ export function App() {
       />
 
       <UpdateDialog
-        open={Boolean(availableUpdate)}
+        open={updateDialogOpen && Boolean(availableUpdate)}
         version={availableUpdate?.version ?? ""}
         notes={availableUpdate?.notes}
         installing={installingUpdate}
+        downloadPct={updateDownloadPct}
         isAndroid={isAndroidTauri()}
         onDownload={handleInstallAvailableUpdate}
-        onDismiss={() => setAvailableUpdate(null)}
+        onDismiss={() => setUpdateDialogOpen(false)}
       />
 
       <ContextMenu

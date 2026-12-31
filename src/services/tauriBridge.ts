@@ -441,7 +441,7 @@ export async function checkForAppUpdate(): Promise<{
   available: boolean;
   version?: string;
   notes?: string;
-  install?: () => Promise<void>;
+  install?: (onProgress?: (pct: number) => void) => Promise<void>;
 }> {
   if (!isTauriRuntime()) {
     return { available: false };
@@ -489,8 +489,22 @@ export async function checkForAppUpdate(): Promise<{
     available: true,
     version: update.version,
     notes: update.body ?? undefined,
-    install: async () => {
-      await update.downloadAndInstall();
+    install: async (onProgress?: (pct: number) => void) => {
+      let downloaded = 0;
+      let total = 0;
+      await update.downloadAndInstall((event) => {
+        if (event.event === "Started") {
+          total = event.data.contentLength ?? 0;
+          onProgress?.(0);
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          if (total > 0) {
+            onProgress?.(Math.min(100, Math.round((downloaded / total) * 100)));
+          }
+        } else if (event.event === "Finished") {
+          onProgress?.(100);
+        }
+      });
       const { relaunch } = await import("@tauri-apps/plugin-process");
       await relaunch();
     },

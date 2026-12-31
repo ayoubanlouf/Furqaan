@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Download,
   Home,
+  Loader2,
   Minus,
   PanelRight,
   Search,
@@ -24,6 +25,9 @@ interface TopBarProps {
   globalQuery: string;
   offlineMode: boolean;
   activeDownloadsCount: number;
+  hasAvailableUpdate?: boolean;
+  installingUpdate?: boolean;
+  updateDownloadPct?: number | null;
   rightPanelOpen: boolean;
   onBack: () => void;
   onForward: () => void;
@@ -33,6 +37,7 @@ interface TopBarProps {
   onToggleOfflineMode: () => void;
   onToggleRightPanel: () => void;
   onOpenSettings: () => void;
+  onOpenUpdateDialog?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -42,6 +47,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   globalQuery,
   offlineMode,
   activeDownloadsCount,
+  hasAvailableUpdate = false,
+  installingUpdate = false,
+  updateDownloadPct = null,
   rightPanelOpen,
   onBack,
   onForward,
@@ -51,6 +59,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleOfflineMode,
   onToggleRightPanel,
   onOpenSettings,
+  onOpenUpdateDialog,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const inTauri = isTauriRuntime();
@@ -241,6 +250,21 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         )}
 
+        {installingUpdate && (
+          <button
+            type="button"
+            onClick={onOpenUpdateDialog}
+            title="Downloading app update"
+            aria-label="Downloading app update"
+            className="h-8 px-2.5 rounded-full border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer bg-[var(--accent-emerald-soft)] border-[var(--accent-emerald)]/45 text-[var(--accent-emerald)]"
+          >
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span className="tabular-nums">
+              {updateDownloadPct !== null ? `${updateDownloadPct}%` : "Updating..."}
+            </span>
+          </button>
+        )}
+
         {activeDownloadsCount > 0 && (
           <button
             type="button"
@@ -257,11 +281,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          title={t("settings")}
-          aria-label={t("settings")}
-          className="w-8 h-8 rounded-full border bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+          title={hasAvailableUpdate ? `${t("settings")} (Update available)` : t("settings")}
+          aria-label={hasAvailableUpdate ? `${t("settings")} (Update available)` : t("settings")}
+          className="relative w-8 h-8 rounded-full border bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
         >
           <Settings className="w-4 h-4" />
+          {hasAvailableUpdate && !installingUpdate && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--accent-emerald)] ring-2 ring-[var(--bg-canvas)]"
+            />
+          )}
         </button>
 
         <button

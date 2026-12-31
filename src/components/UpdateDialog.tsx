@@ -6,6 +6,7 @@ interface UpdateDialogProps {
   version: string;
   notes?: string;
   installing: boolean;
+  downloadPct?: number | null;
   isAndroid?: boolean;
   onDownload: () => void;
   onDismiss: () => void;
@@ -16,6 +17,7 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
   version,
   notes,
   installing,
+  downloadPct = null,
   isAndroid = false,
   onDownload,
   onDismiss,
@@ -76,6 +78,21 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
           </div>
         )}
 
+        {installing && downloadPct !== null && (
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[11px] text-[var(--text-secondary)] tabular-nums">
+              <span>Downloading update...</span>
+              <span>{downloadPct}%</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-[var(--bg-surface)] overflow-hidden">
+              <div
+                className="h-full bg-[var(--accent-emerald)] transition-all"
+                style={{ width: `${downloadPct}%` }}
+              />
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center justify-end gap-2.5 pt-1">
           <button
             type="button"
@@ -94,7 +111,7 @@ export const UpdateDialog: React.FC<UpdateDialogProps> = ({
             {installing ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Downloading...
+                {downloadPct !== null ? `Downloading ${downloadPct}%` : "Downloading..."}
               </>
             ) : (
               <>

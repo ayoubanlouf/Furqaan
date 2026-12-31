@@ -39,6 +39,8 @@ interface SettingsDialogProps {
   updateStatus: string | null;
   checkingUpdate: boolean;
   installingUpdate?: boolean;
+  hasAvailableUpdate?: boolean;
+  updateDownloadPct?: number | null;
   sleepTimerMode: SleepTimerMode;
   sleepRemainingSecs: number | null;
   onSetSleepTimer: (mode: SleepTimerMode) => void;
@@ -46,6 +48,7 @@ interface SettingsDialogProps {
   onSystemSettingsChange: (next: SystemSettings) => void;
   onToggleOfflineMode: () => void;
   onCheckForUpdates: () => void;
+  onInstallUpdate?: () => void;
   onOpenDownloads: () => void;
   onClearAllDownloads: () => void;
   onClose: () => void;
@@ -69,6 +72,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   updateStatus,
   checkingUpdate,
   installingUpdate = false,
+  hasAvailableUpdate = false,
+  updateDownloadPct = null,
   sleepTimerMode,
   sleepRemainingSecs,
   onSetSleepTimer,
@@ -76,6 +81,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   onSystemSettingsChange,
   onToggleOfflineMode,
   onCheckForUpdates,
+  onInstallUpdate,
   onOpenDownloads,
   onClearAllDownloads,
   onClose,
@@ -505,16 +511,30 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
                   <button
                     type="button"
                     disabled={checkingUpdate || installingUpdate}
-                    onClick={onCheckForUpdates}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+                    onClick={
+                      hasAvailableUpdate && onInstallUpdate
+                        ? onInstallUpdate
+                        : onCheckForUpdates
+                    }
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50 ${
+                      hasAvailableUpdate && !installingUpdate
+                        ? "bg-[var(--accent-emerald)] hover:brightness-110 text-black font-bold"
+                        : "bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-primary)]"
+                    }`}
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${checkingUpdate || installingUpdate ? "animate-spin" : ""}`}
                     />
                     {installingUpdate
-                      ? "Installing..."
+                      ? updateDownloadPct !== null
+                        ? `Downloading ${updateDownloadPct}%`
+                        : "Installing..."
                       : checkingUpdate
                       ? t("checkingUpdates")
+                      : hasAvailableUpdate
+                      ? platform === "android-tauri"
+                        ? "Download APK"
+                        : "Download & Install"
                       : t("checkForUpdates")}
                   </button>
                 </div>

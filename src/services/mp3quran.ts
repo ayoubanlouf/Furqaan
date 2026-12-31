@@ -148,11 +148,15 @@ export function mergeReciterCatalog(
     })
     .filter((r) => r.moshaf.length > 0);
 
-  // Build deduplication indexes (English + Arabic)
-  const seenEn = new Set<string>(baseReciters.map((r) => normalizeReciterName(r.name)));
-  const seenAr = new Set<string>(
-    baseReciters.map((r) => normalizeArabicName(r.nameAr)).filter(Boolean)
-  );
+  // Build deduplication & merge indexes (English + Arabic)
+  const reciterByEn = new Map<string, Reciter>();
+  const reciterByAr = new Map<string, Reciter>();
+  for (const r of baseReciters) {
+    const kEn = normalizeReciterName(r.name);
+    const kAr = normalizeArabicName(r.nameAr);
+    if (kEn && !reciterByEn.has(kEn)) reciterByEn.set(kEn, r);
+    if (kAr && !reciterByAr.has(kAr)) reciterByAr.set(kAr, r);
+  }
 
   const full114 = Array.from({ length: 114 }, (_, i) => i + 1);
 
@@ -163,18 +167,15 @@ export function mergeReciterCatalog(
     const normEn = normalizeReciterName(qa.name);
     const normAr = qa.arabic_name ? normalizeArabicName(qa.arabic_name) : "";
 
-    if ((normEn && seenEn.has(normEn)) || (normAr && seenAr.has(normAr))) {
-      // Already present in MP3Quran — skip to prevent duplicate reciters
+    if ((normEn && reciterByEn.has(normEn)) || (normAr && reciterByAr.has(normAr))) {
+      // Already present in MP3Quran — skip unverified QuranicAudio full114 list
       continue;
     }
-
-    if (normEn) seenEn.add(normEn);
-    if (normAr) seenAr.add(normAr);
 
     const rel = qa.relative_path.replace(/^\/+/, "");
     const server = `https://download.quranicaudio.com/quran/${rel.endsWith("/") ? rel : `${rel}/`}`;
 
-    baseReciters.push({
+    const added: Reciter = {
       id: 100000 + qa.id,
       name: qa.name.trim(),
       nameAr: (qa.arabic_name || qa.name).trim(),
@@ -189,17 +190,45 @@ export function mergeReciterCatalog(
         },
       ],
       maxSurahs: 114,
-    });
+    };
+    if (normEn) reciterByEn.set(normEn, added);
+    if (normAr) reciterByAr.set(normAr, added);
+    baseReciters.push(added);
   }
 
   for (const extra of extraList) {
     const normEn = normalizeReciterName(extra.name);
     const normAr = normalizeArabicName(extra.nameAr);
-    if ((normEn && seenEn.has(normEn)) || (normAr && seenAr.has(normAr))) {
+    const existing =
+      (normEn ? reciterByEn.get(normEn) : undefined) ??
+      (normAr ? reciterByAr.get(normAr) : undefined);
+
+    if (existing) {
+      // Merge verified moshafs from extraList without creating duplicate reciters
+      const existingServers = new Set(
+        existing.moshaf.map((m) => m.server.replace(/\/+$/, "").toLowerCase())
+      );
+      let addedAny = false;
+      for (const m of extra.moshaf) {
+        if (!m.server || m.surahList.length === 0) continue;
+        const normSrv = m.server.replace(/\/+$/, "").toLowerCase();
+        if (existingServers.has(normSrv)) continue;
+        existingServers.add(normSrv);
+        existing.moshaf.push(m);
+        addedAny = true;
+      }
+      if (addedAny) {
+        existing.moshaf.sort((a, b) => b.surahList.length - a.surahList.length);
+        existing.maxSurahs = existing.moshaf.reduce(
+          (acc, m) => Math.max(acc, m.surahList.length),
+          0
+        );
+      }
       continue;
     }
-    if (normEn) seenEn.add(normEn);
-    if (normAr) seenAr.add(normAr);
+
+    if (normEn) reciterByEn.set(normEn, extra);
+    if (normAr) reciterByAr.set(normAr, extra);
     baseReciters.push(extra);
   }
 
