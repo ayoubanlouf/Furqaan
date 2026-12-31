@@ -51,7 +51,7 @@ describe("getClientPlatform", () => {
       value: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36",
       configurable: true,
     });
-    const invokeMock = vi.fn().mockResolvedValue(JSON.stringify({ version: "1.0.5" }));
+    const invokeMock = vi.fn().mockResolvedValue(JSON.stringify({ version: "99.0.0" }));
     (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
       invoke: invokeMock,
     };
@@ -59,6 +59,6 @@ describe("getClientPlatform", () => {
     const res = await checkForAppUpdate();
     expect(invokeMock).toHaveBeenCalledWith("check_android_update", {}, undefined);
     expect(res.available).toBe(true);
-    expect(res.version).toBe("1.0.5");
+    expect(res.version).toBe("99.0.0");
   });
 });

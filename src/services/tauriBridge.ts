@@ -4,7 +4,7 @@ import { AppDbState, DownloadProgressEvent, TrackRef } from "../types";
 import { buildSurahAudioUrl } from "./mp3quran";
 
 const WEB_FALLBACK_KEY = "furqaan_web_db_v1";
-export const APP_VERSION = "1.0.4";
+export const APP_VERSION = "1.0.5";
 
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
